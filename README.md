@@ -1,53 +1,42 @@
-# Smart-Spatio-Temporal-Document-Retrieval
+# Smart Spatio-Temporal Document Retrieval
+
+IR course project using Reuters-21578, Distribution 1.0.
 
 ## Environment setup
 
-Prerequisites:
+Prerequisites: Python 3.10+ (3.11 recommended), Docker Desktop or Docker Engine with Compose v2, and internet access for dependency and model downloads.
 
-- Python 3.10 or newer
-- Docker with Docker Compose
+### Windows (PowerShell)
 
-Create the Python virtual environment and install dependencies. Linux/macOS:
-
-```bash
-make setup
-```
-
-Windows (PowerShell or Command Prompt), using Python 3.11 or newer:
+From the repository root:
 
 ```powershell
-py scripts/setup.py
+py -3.11 scripts/setup.py
+docker compose up -d --wait
+.\.venv\Scripts\python.exe scripts/check_environment.py
 ```
 
-If `make` is unavailable on Windows, run the setup script directly as shown.
-The script creates a project-local `.venv` and never modifies the teammate's
-global Python installation.
+If Python 3.11 is unavailable, use an installed compatible Python version.
+Optional activation: `.venv\Scripts\Activate.ps1`. Activation is not required when using the commands above.
 
-Activate it after setup:
+### Linux / macOS
 
 ```bash
-# Linux/macOS
-source .venv/bin/activate
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
+python3 scripts/setup.py
+docker compose up -d --wait
+.venv/bin/python scripts/check_environment.py
 ```
 
-Do not commit `.venv` or machine-specific configuration. The virtual
-environment is already excluded by `.gitignore` and each teammate should create
-their own copy.
+Alternatively use `make setup` and `make services`.
+The setup script installs dependencies and the spaCy English large model into a project-local virtual environment.
+The semantic embedding model will be selected and downloaded during the indexing stage.
 
-Start Elasticsearch:
+### Services and checks
 
-```bash
-make services
-```
+Elasticsearch 8.15.5 is bound to localhost:9200 with security disabled for local development only. Do not expose it publicly.
+The environment check verifies dependencies, the NLP model, all 22 source files and Elasticsearch health without creating an index.
+Use `--skip-elasticsearch` only for a partial offline check.
+To stop services without deleting indexed data, run `docker compose down`.
 
-Elasticsearch is available only on `localhost:9200`. Activate the virtual
-environment before running project scripts:
-
-```bash
-source .venv/bin/activate
-```
-
-The Reuters-21578 source files are under `data-project-IR/`.
+Raw source files are under `data-project-IR/`. Do not modify them. Do not commit the virtual environment, model caches or generated data.
+Index rebuild instructions will be added when the indexing pipeline is implemented.
