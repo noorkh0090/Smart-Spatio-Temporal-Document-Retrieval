@@ -33,11 +33,11 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
 
 ## Phase 03
 
-- [ ] 03 — Parsing and Data Cleaning (10 points)
+- [x] 03 — Parsing and Data Cleaning (10 points)
   - [ ] Stream one dictionary per REUTERS block across all 22 latin-1 files. Decode entities and handle malformed SGML and control characters.
   - [ ] Map NEWID, title, body as content, ISO publication timestamp, dateline, places, topics and authors. Split bylines into first_name and last_name with null email.
 
-**Status** Implemented, pending final review. Phase 03-A accepted. Phase 03-B checks passed.
+**Status** Accepted by the user.
 
 **Acceptance** Report 21,578 unique articles and separate missing title, body and dateline counts. Check NEWID 1, BRIEF and UNPROC records.
 
@@ -62,17 +62,17 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
 ## Phase 05
 
 - [ ] 05 — Elasticsearch Mapping and Settings (15 points)
-  - [ ] Export explicit JSON with English title, title.keyword and title.autocomplete edge n-grams (3–15).
-  - [ ] Analyze content with html_strip, standard tokenizer, lowercase, English stop words, minimum length 3 and Porter or kstem.
+  - [x] Export explicit JSON with English title, title.keyword and title.autocomplete edge n-grams (3–15).
+  - [x] Analyze content with html_strip, standard tokenizer, lowercase, English stop words, minimum length 3 and Porter or kstem.
   - [ ] Map nested authors, temporal_expressions and georeferences with typed names, keyword email, date values, searchable and aggregatable place names and geo_point locations. Include publication date, geopoint, dense content_vector and keyword places/topics.
 
-**Status** Not started
+**Status** 05-A implemented, pending review. 05-B deferred.
 
 **Acceptance** Verify field types and capture _analyze output for the handout examples, including the Bahia sentence, for the report.
 
-- **Implementation notes** —
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** See [Phase 05 handoff](handoffs/phase-05.md).
+- **Tests and results** Elasticsearch 8.15.5 accepted six articles. Bahia tokens matched. Integration test and Ruff passed.
+- **Known limitations** Awaiting extraction schemas and vector dimensions.
 
 ## Phase 06
 

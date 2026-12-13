@@ -30,7 +30,8 @@
 - Use Sentence Transformers for semantic embeddings.
 - Expose the required services through FastAPI.
 - Use pytest for automated testing.
-- Use Jupyter Notebook for experiments and evaluation when appropriate.
+- Prefer reliable libraries and built-in functionality.
+- Use notebooks for demonstrations, experiments and evaluation without duplicating reusable code.
 - Justify any new dependency and document how to install it.
 
 ## Code quality
@@ -96,7 +97,8 @@
 
 ## Git
 
-- Never commit or push without an explicit request.
+- Inspect branch dependencies first. Use a separate branch per implementation phase.
+- Never merge unfinished dependent phases. Commit, push or merge only with explicit authorization.
 - Review the diff and keep changes scoped to the requested work.
 - Exclude secrets, virtual environments, generated caches, model weights,
   generated data and temporary files from commits.

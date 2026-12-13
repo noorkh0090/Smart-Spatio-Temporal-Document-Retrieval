@@ -75,3 +75,11 @@ Keep exports under the ignored `data/` directory.
 
 Two source warnings are expected. NEWID 15370 retains a timestamp marked as guesswork,
 and 17192 has an invalid hour and a null date. Source tag counts precede UNPROC recovery.
+
+## Phase 05-A mapping demo
+
+The integration suite now requires local Elasticsearch 8.15.5. Run `docker compose up -d --wait`
+and `python -m pytest -q tests/integration/test_mapping.py` in the project environment.
+Open `notebooks/04_mapping_analyzers.ipynb` in a Jupyter kernel with the project
+client installed or use the [PowerShell demo](docs/handoffs/phase-05.md).
+Both use disposable indices. The strict base mapping is incomplete until Phase 05-B.

@@ -1,0 +1,111 @@
+{
+  "settings": {
+    "index.max_ngram_diff": 12,
+    "analysis": {
+      "filter": {
+        "english_stop": {
+          "type": "stop",
+          "stopwords": "_english_"
+        },
+        "min_three": {
+          "type": "length",
+          "min": 3
+        },
+        "prefixes": {
+          "type": "edge_ngram",
+          "min_gram": 3,
+          "max_gram": 15
+        }
+      },
+      "analyzer": {
+        "article_content": {
+          "type": "custom",
+          "char_filter": [
+            "html_strip"
+          ],
+          "tokenizer": "standard",
+          "filter": [
+            "lowercase",
+            "english_stop",
+            "min_three",
+            "porter_stem"
+          ]
+        },
+        "title_prefix": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "lowercase",
+            "prefixes"
+          ]
+        },
+        "title_search": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "lowercase"
+          ]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id": {
+        "type": "keyword"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "english",
+        "fields": {
+          "keyword": {
+            "type": "keyword"
+          },
+          "autocomplete": {
+            "type": "text",
+            "analyzer": "title_prefix",
+            "search_analyzer": "title_search"
+          }
+        }
+      },
+      "content": {
+        "type": "text",
+        "analyzer": "article_content"
+      },
+      "authors": {
+        "type": "nested",
+        "properties": {
+          "first_name": {
+            "type": "text"
+          },
+          "last_name": {
+            "type": "text"
+          },
+          "email": {
+            "type": "keyword"
+          }
+        }
+      },
+      "date": {
+        "type": "date",
+        "format": "yyyy-MM-dd'T'HH:mm:ss"
+      },
+      "dateline": {
+        "type": "text"
+      },
+      "places": {
+        "type": "keyword"
+      },
+      "topics": {
+        "type": "keyword"
+      },
+      "geopoint": {
+        "type": "geo_point"
+      },
+      "geopoint_source": {
+        "type": "keyword"
+      }
+    }
+  }
+}
