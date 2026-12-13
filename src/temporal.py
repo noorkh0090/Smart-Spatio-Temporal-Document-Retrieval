@@ -146,6 +146,16 @@ def _dateparser(reference: date | None) -> DateDataParser:
     )
 
 
+def _two_digit_year(year: int, reference: date | None) -> int:
+    if reference is None:
+        return 2000 + year if year <= 68 else 1900 + year
+    century = reference.year // 100 * 100
+    return min(
+        (century - 100 + year, century + year, century + 100 + year),
+        key=lambda candidate: (abs(candidate - reference.year), candidate),
+    )
+
+
 def _normalize_single(
     text: str, parser: DateDataParser, reference: date | None
 ) -> TemporalExpression | None:
@@ -172,7 +182,7 @@ def _normalize_single(
     parsed = data.date_obj.date()
     if numeric and len(numeric["year"]) == 2:
         short_year = int(numeric["year"])
-        year = 2000 + short_year if short_year <= 68 else 1900 + short_year
+        year = _two_digit_year(short_year, reference)
         try:
             parsed = parsed.replace(year=year)
         except ValueError:
