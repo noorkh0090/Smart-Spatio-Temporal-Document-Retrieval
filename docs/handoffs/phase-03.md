@@ -129,3 +129,69 @@ print(count, len(ids), missing[:10], len(missing))
 - After review, 03-B should add the statistics CLI, verify completeness across files,
   count missing and empty source fields separately from recovered content, and document
   final results. No CLI, extraction or indexing was run or implemented here.
+
+## 2026-12-13 — 03-B implemented, pending final review
+
+03-A accepted. Codex assisted with src/parser.py, new scripts/parse_dataset.py,
+new tests/test_parse_dataset.py and tests/integration/test_corpus.py, README.md,
+docs/PROGRESS.md and this append-only update. Original tests retained.
+
+### Review and Phase 04 contract
+
+- 15370 raw DATE is `9-APR-1987 00:00:00.00    # date added by S Finch as guesswork `.
+  Supersedes 03-A. Recognize this specific source note, validate the timestamp and
+  retain 1987-04-09T00:00:00 with a warning and uncertainty count. No confidence
+  key is added. Phase 04 should flag this ID when interpreting relative dates.
+- 17192 raw DATE is `31-MAR-1987 605:12:19.12`. Keep None and warn. Only this exact
+  ID/value pair is a known invalid date for validation. Leave approximation to indexing.
+- Reviewed bylines including "By Colin Brinsden, Reuters." and "By Cal Mankowski, Reutersd".
+  Existing comma handling removes both credits. No demonstrated correction needed.
+  Multipart names remain ambiguous.
+- Continue using `from src.parser import iter_articles` and `iter_articles(data_dir)`.
+  The eight keys, types and empty defaults in the 03-A table remain stable.
+  Optional keyword `stats=ParseStats()` collects counts and distinct IDs in one pass.
+  Count source tags before recovery. Malformed records count REUTERS blocks with
+  missing or extra closing tags. This is not general SGML conformance checking.
+
+### Complete run
+
+| Metric | Observed | Handout |
+|---|---:|---:|
+| Files | 22 | 22 |
+| Articles | 21578 | 21578 |
+| TITLE | 20841 | 20841 |
+| BODY | 19043 | 19043 |
+| DATELINE | 19043 | 19043 |
+| Nonempty PLACES | 18798 | 18798 |
+| Nonempty TOPICS | 11367 | 11367 |
+| AUTHOR | 875 | 875 |
+| BRIEF | 1798 | 1798 |
+| UNPROC | 737 | 737 |
+
+All 21,578 raw blocks yielded articles with unique IDs 1–21578. Zero duplicate
+or missing IDs, malformed records, parsing errors or schema failures. Missing
+TITLE/BODY/DATELINE/AUTHOR counts were 737/2535/2535/20703. Present but empty
+counts were zero for each. 875 articles have parsed authors. Zero missing source
+dates, one invalid and one uncertain. Recovered 736 UNPROC articles. NEWID 12793
+contains only `&#2;`, `&#3;` and whitespace in TEXT. It accounts for the extra
+empty result beyond the 1,798 BRIEF articles (1,799 empty final contents).
+SHA-256 values of all 22 SGML files matched before and after.
+
+### PowerShell verification from repository root
+
+```powershell
+(Get-FileHash data-project-IR/*.sgm).Hash
+.\.venv\Scripts\python.exe -m pytest -q tests/test_parser.py tests/test_parse_dataset.py
+.\.venv\Scripts\python.exe -m pytest -q tests/integration
+.\.venv\Scripts\python.exe -m ruff check src scripts/parse_dataset.py tests
+.\.venv\Scripts\python.exe -m scripts.parse_dataset
+(Get-FileHash data-project-IR/*.sgm).Hash
+```
+
+Final pytest times were 0.22 s for 14 fixture tests and 13.25 s for one corpus
+test. Scoped Ruff passed in 0.26 s and CLI validation exited 0 in 13.58 s
+(wall times). UTF-8 export was tested with a temporary fixture only.
+Broader `.\.venv\Scripts\python.exe -m ruff check src scripts tests --output-format concise`
+exited 1 in 0.26 s with five unrelated findings in scripts/setup.py and
+scripts/check_environment.py (I001, UP036 and BLE001). Left those files unchanged.
+Reviewer should confirm the uncertainty policy before final acceptance.

@@ -53,3 +53,25 @@ print(first["id"], first["title"])
 ```
 
 See the [Phase 03 handoff](docs/handoffs/phase-03.md) for field types, missing dates and verification commands.
+
+## Validate and export Reuters
+
+Run from the root with the virtual environment activated. No Elasticsearch service is needed.
+
+```sh
+python -m scripts.parse_dataset
+python -m scripts.parse_dataset --data-dir data-project-IR --limit 100 --sample 2
+python -m scripts.parse_dataset --output data/reuters.jsonl
+python -m pytest -q tests/test_parser.py tests/test_parse_dataset.py
+python -m pytest -q tests/integration
+python -m ruff check src scripts/parse_dataset.py tests
+```
+
+Without `--limit`, even an alternative directory must match the full Reuters reference.
+A positive limit checks only the records read. Sampling controls printed examples only.
+The optional UTF-8 JSONL export creates a new file and refuses to overwrite existing files.
+Use a fresh path for each run and discard partial output after a failure (nonzero exit).
+Keep exports under the ignored `data/` directory.
+
+Two source warnings are expected. NEWID 15370 retains a timestamp marked as guesswork,
+and 17192 has an invalid hour and a null date. Source tag counts precede UNPROC recovery.

@@ -37,13 +37,13 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
   - [ ] Stream one dictionary per REUTERS block across all 22 latin-1 files. Decode entities and handle malformed SGML and control characters.
   - [ ] Map NEWID, title, body as content, ISO publication timestamp, dateline, places, topics and authors. Split bylines into first_name and last_name with null email.
 
-**Status** In progress. Phase 03-A implemented, awaiting review.
+**Status** Implemented, pending final review. Phase 03-A accepted. Phase 03-B checks passed.
 
 **Acceptance** Report 21,578 unique articles and separate missing title, body and dateline counts. Check NEWID 1, BRIEF and UNPROC records.
 
 - **Implementation notes** See the [Phase 03 handoff](handoffs/phase-03.md) for the parser contract and commands.
-- **Tests and results** 10 pytest cases passed. Ruff passed. Streamed 21,578 distinct IDs with consistent fields.
-- **Known limitations** Dates unavailable for 15370 and 17192. Full statistics and CLI remain for 03-B.
+- **Tests and results** 14 unit tests and one corpus test passed. Phase Ruff checks passed. CLI verified 21,578 unique IDs in 22 files. Missing TITLE 737, BODY 2,535 and DATELINE 2,535. All reference counts matched.
+- **Known limitations** 15370 has an uncertain source date, 17192 has an invalid hour and 12793 has no usable text.
 
 ## Phase 04
 
