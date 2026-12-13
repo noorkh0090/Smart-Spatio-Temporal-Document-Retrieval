@@ -1,0 +1,176 @@
+# Project progress
+
+Check a phase after acceptance. Record commands, results and outstanding issues below each phase.
+Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. The rubric totals 100 points.
+
+## Phase 01
+
+- [x] 01 — Environment Setup
+  - [x] Prepare the virtual environment, dependencies and spaCy en_core_web_lg.
+  - [x] Start Elasticsearch 8.15.5 locally with Docker Compose.
+
+**Status** Completed (user-confirmed)
+
+**Acceptance** The full environment check passes for Python, dependencies, model, 22 files and cluster health.
+
+- **Implementation notes** User confirmed successful validation. See README.md for platform commands.
+- **Tests and results** User-reported pass of scripts/check_environment.py.
+- **Known limitations** No independent rerun in Phase 02. The check does not build an index.
+
+## Phase 02
+
+- [ ] 02 — AGENTS.md and Project Organization
+  - [x] Write permanent instructions and a checklist aligned with handout §§4–7.
+  - [x] Verify scope, line count, coverage and grading.
+
+**Status** Implemented, pending review
+
+**Acceptance** AGENTS.md has fewer than 200 lines, all phases are represented and marks total 100. Only the two requested files are added.
+
+- **Implementation notes** Codex assisted with drafting and checking both documents. Keep this phase open until reviewed.
+- **Tests and results** PowerShell line and rubric checks, handout review and git status --short --untracked-files=all.
+- **Known limitations** Review pending. Documentation only.
+
+## Phase 03
+
+- [ ] 03 — Parsing and Data Cleaning (10 points)
+  - [ ] Stream one dictionary per REUTERS block across all 22 latin-1 files. Decode entities and handle malformed SGML and control characters.
+  - [ ] Map NEWID, title, body as content, ISO publication timestamp, dateline, places, topics and authors. Split bylines into first_name and last_name with null email.
+
+**Status** Not started
+
+**Acceptance** Report 21,578 unique articles and separate missing title, body and dateline counts. Check NEWID 1, BRIEF and UNPROC records.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 04
+
+- [ ] 04 — Temporal and Geographic Extraction (20 points)
+  - [ ] Extract temporal_expressions from titles and bodies. Store surface text and ISO values or ranges relative to publication dates.
+  - [ ] Extract GPE, LOC and FAC mentions into georeferences with text, coordinates and country where resolved. Cache each distinct lookup locally and respect rate limits.
+
+**Status** Not started
+
+**Acceptance** Both arrays exist for every article. Verify relative dates, week ranges, cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 05
+
+- [ ] 05 — Elasticsearch Mapping and Settings (15 points)
+  - [ ] Export explicit JSON with English title, title.keyword and title.autocomplete edge n-grams (3–15).
+  - [ ] Analyze content with html_strip, standard tokenizer, lowercase, English stop words, minimum length 3 and Porter or kstem.
+  - [ ] Map nested authors, temporal_expressions and georeferences with typed names, keyword email, date values, searchable and aggregatable place names and geo_point locations. Include publication date, geopoint, dense content_vector and keyword places/topics.
+
+**Status** Not started
+
+**Acceptance** Verify field types and capture _analyze output for the handout examples, including the Bahia sentence, for the report.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 06
+
+- [ ] 06 — Document Indexing (10 points)
+  - [ ] Recreate only the project index. Embed title plus content and bulk load batches of 500–2,000 using NEWID as _id.
+  - [ ] Record geopoint_source in priority order of dateline city, most frequent body place, first PLACES country centroid, then empty.
+  - [ ] Use publication dates. If a date is absent, document any approximation from the median normalized temporal expressions.
+
+**Status** Not started
+
+**Acceptance** Repeated rebuilds log failures and print a verified final count of 21,578. Test each fallback.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 07
+
+- [ ] 07 — Title Autocomplete (10 points)
+  - [ ] Return the top 10 matching titles from character three onward. Explain the fuzzy matching strategy.
+
+**Status** Not started
+
+**Acceptance** Demonstrate no results for co, cocoa titles including BAHIA COCOA REVIEW for coc and cocao, and relevant titles for opec oil.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 08
+
+- [ ] 08 — Search and Ranking (15 points)
+  - [ ] Accept optional text, time and place components. Reuse Phase 04 for date ranges and coordinates.
+  - [ ] Combine title-boosted BM25 over title and content, cosine similarity and Gaussian decay on publication date and geopoint. Account for geographic skew.
+  - [ ] Tune weights and scales on separate training queries and freeze them.
+
+**Status** Not started
+
+**Acceptance** Report the top 10 for each handout query Q1–Q5 and explain at least one ranking change caused by time or place.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 09
+
+- [ ] 09 — Analytics (5 points)
+  - [ ] Use nested terms on georeferences.text for the top 10 places with distinct article counts. Map them and compare with Reuters PLACES counts.
+  - [ ] Plot a daily date_histogram with calendar_interval 1d from 26 February to 20 October 1987. Accept an optional query tuple.
+
+**Status** Not started
+
+**Acceptance** Verify the map, label comparison and daily totals. Demonstrate unfiltered coverage and crude oil near the Persian Gulf.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 10
+
+- [ ] 10 — REST API and User Interface
+  - [ ] Expose autocomplete, ranked search, top places and daily counts through FastAPI.
+  - [ ] Connect a simple web page or notebook to all four services.
+
+**Status** Not started
+
+**Acceptance** Demonstrate each Task 5 example through the client and include the results in the report.
+
+- **Implementation notes** Required under Task 5 with no separate grading allocation.
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 11
+
+- [ ] 11 — Evaluation and Error Analysis (10 points)
+  - [ ] Measure country precision, recall and F1 against PLACES on at least 500 randomly sampled articles. Manually annotate 50 articles and count temporal detections and correct normalizations.
+  - [ ] Use 15 held-out tuples including Q1–Q5. Pool the top 20 per variant per query and manually judge each unique article from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
+  - [ ] Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
+
+**Status** Not started
+
+**Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
+
+## Phase 12
+
+- [ ] 12 — Documentation and Submission (5 points)
+  - [ ] Provide the Git repository, README commands to rebuild from raw SGML and separate mapping/settings JSON. Review code quality.
+  - [ ] Write an 8–12 page report covering design, extractors and errors, analyzer output, service examples, ranking formula and weights, evaluation tables, error analysis and individual contributions.
+  - [ ] Cite Reuters-21578, Distribution 1.0, libraries and pretrained models. Disclose AI assistance. Prepare slides and a live demo.
+
+**Status** Not started
+
+**Acceptance** Verify a clean rebuild and rehearse a 10-minute presentation. Every member can explain the code.
+
+- **Implementation notes** —
+- **Tests and results** Not run
+- **Known limitations** To assess
