@@ -80,24 +80,61 @@ def test_week_ranges():
     }
     (last_week,) = extract("last week of March 1987")
     assert (last_week["range_start"], last_week["range_end"]) == (
-        "1987-03-30",
-        "1987-04-05",
+        "1987-03-23",
+        "1987-03-29",
     )
 
 
 def test_last_week_of_month_without_year_needs_reference_date():
     (item,) = extract("last week of March")
-    assert (item["range_start"], item["range_end"]) == ("1987-03-30", "1987-04-05")
+    assert (item["range_start"], item["range_end"]) == ("1987-03-23", "1987-03-29")
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("5/14/82", "1982-05-14"),
+        ("14/5/82", "1982-05-14"),
+        ("5/14/00", "2000-05-14"),
+        ("5/14/68", "2068-05-14"),
+        ("5/14/69", "1969-05-14"),
+    ],
+)
+def test_unambiguous_numeric_dates_and_two_digit_year_pivot(text, value):
+    (item,) = extract(text)
+    assert item["value"] == value
+    assert item["resolved"] is True
+
+
+def test_ambiguous_numeric_month_and_day_stays_unresolved():
+    (item,) = extract("5/6/82")
+    assert item["resolved"] is False
+    assert item["value"] is None
+
+
+def test_modal_may_is_not_extracted_as_a_month():
+    assert extract_temporal_expressions("Prices may rise soon.", "1987-02-26") == []
+    assert extract_temporal_expressions("May we proceed?", "1987-02-26") == []
+    (item,) = extract("Prices may rise in May.")
+    assert (item["text"], item["value"]) == ("May", "1987-05")
 
 
 def test_missing_reference_resolves_only_absolute_expressions():
     expressions = extract_temporal_expressions(
-        "15 June 1987, February 1987, February 22, last year, and early January"
+        "15 June 1987, February 1987, 5/14/82, February 22, last year, and early January"
     )
-    assert [item["resolved"] for item in expressions] == [True, True, False, False, False]
+    assert [item["resolved"] for item in expressions] == [
+        True,
+        True,
+        True,
+        False,
+        False,
+        False,
+    ]
     assert [item["value"] for item in expressions] == [
         "1987-06-15",
         "1987-02",
+        "1982-05-14",
         None,
         None,
         None,
