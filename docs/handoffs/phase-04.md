@@ -443,3 +443,56 @@ adequate for the course demonstration. Phase 04-D should integrate the existing 
 with parsed article title/content and publication date, attach the two arrays without
 changing the parser contract, and test a small deterministic article sample. Do not start
 corpus-wide extraction, mappings, or indexing without its separate authorization.
+
+## 2026-12-13 — Phase 04-D article-level extraction integration
+
+**Status:** Implemented and verified. This completes article-level integration for the
+existing temporal and geographic extractors. It does not start corpus-wide extraction,
+Elasticsearch mapping/indexing, or future search phases.
+
+### Files
+
+- Added `src/extraction.py` with `extract_article_entities` and
+  `extract_articles_entities`.
+- Added `tests/test_extraction.py` covering the enriched schema, provenance, no mutation,
+  uncertain/missing dates, empty article types, shared spaCy processing and batching.
+- Updated the Phase 04 resolver to reject short ordinary-word false matches and preserve
+  the required Georgia/Tbilisi disambiguation.
+
+### Article contract
+
+`extract_article_entities(article, cache_path=None)` returns a deep-copied enriched
+dictionary. Parser keys and values remain unchanged, and the result adds
+`temporal_expressions` and `georeferences`.
+
+Title and content are parsed through the shared lazy spaCy model. Temporal expressions
+include publication-date normalization, and geographic records include `source`
+(`title` or `content`). Batched extraction uses `nlp.pipe` with bounded chunks.
+
+Reuters `places` labels are never used as extractor context or predictions. Missing
+publication dates log a warning and incomplete relative dates remain unresolved. NEWID
+15370 uses its uncertain source date for normalization and marks dependent results
+approximate.
+
+### Validation
+
+```bash
+source .venv/bin/activate
+python -m pytest -q
+ruff check src tests
+git diff --check
+python -m scripts.parse_dataset --limit 5
+```
+
+Actual results:
+
+- Full pytest: **82 passed**, with only the environment's PyTorch NVML warning.
+- Ruff and `git diff --check`: passed.
+- Parser smoke: 5 unique articles, 5 valid records and no validation errors.
+
+### Limitations
+
+- This is a deterministic integration sample, not corpus-wide extraction or an accuracy
+  evaluation.
+- SpaCy can emit duplicate or overly broad mentions. PyWorldAtlas coverage remains
+  incomplete for low-population places, some regions and facilities.

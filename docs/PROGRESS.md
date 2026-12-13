@@ -51,8 +51,8 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
   - [ ] Extract temporal_expressions from titles and bodies. Store surface text and ISO values or ranges relative to publication dates.
   - [ ] Extract GPE, LOC and FAC mentions into georeferences with text, coordinates and country where resolved. Cache each distinct lookup locally and respect rate limits.
 
-**Status** Phases 04-A through 04-C implemented. Phase 04 remains in progress pending
-article-level extraction integration and review.
+**Status** Phases 04-A through 04-D implemented and the Phase 04-D integration suite
+passes. No corpus-wide extraction or indexing has been performed.
 
 **Acceptance** Both arrays exist for every article. Verify relative dates, week ranges,
 cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
@@ -60,13 +60,14 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 - **Implementation notes** See the [Phase 04 handoff](handoffs/phase-04.md) for the
   temporal and georeference schemas, normalization and disambiguation rules, cache,
   licensing, and model/data limitations.
-- **Tests and results** The full suite passes: 67 tests. Ruff and `git diff --check` pass.
+- **Tests and results** The full suite passes: 82 tests. Ruff and `git diff --check` pass.
   Offline smoke on Reuters NEWID 1 resolved 5 of 16 mention records; repeats reused all
   123 cache lookups. These are implementation observations, not accuracy measurements.
+  Phase 04-D article-level and batched extraction tests pass.
 - **Known limitations** GeoNames coverage is incomplete; country coordinates are capital
   points, and some regions, `LOC` mentions and facilities remain unresolved offline.
-  spaCy can return duplicate or overly broad mentions. Phase 04-D must integrate both
-  extraction arrays at article level; no indexing or full-corpus extraction was performed.
+  spaCy can return duplicate or overly broad mentions. No indexing or full-corpus
+  extraction was performed.
 
 ## Phase 05
 
