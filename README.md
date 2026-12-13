@@ -29,7 +29,23 @@ docker compose up -d --wait
 
 Alternatively use `make setup` and `make services`.
 The setup script installs dependencies and the spaCy English large model into a project-local virtual environment.
-The semantic embedding model will be selected and downloaded during the indexing stage.
+The first call to the semantic encoder downloads pretrained MiniLM weights into the Hugging Face cache.
+
+### CPU embeddings (Phase 06-A)
+
+Run `notebooks/05_semantic_embeddings.ipynb` with the project virtual environment
+as the Python kernel. No Elasticsearch service is needed. From the repository root:
+
+```sh
+python -m pytest -q tests/test_embeddings.py
+python -m pytest -q tests/integration/test_embeddings_model.py
+```
+
+The second test requires cached weights or network access. Use
+`src.embeddings.encode_articles(sample, batch_size=8)` on bounded lists of parser
+records and `encode_query(text)` for queries. Both return normalized 384-dimensional
+vectors per usable input and None for blank text. Title comes first and the model
+truncates at 256 tokens. See the [handoff](docs/handoffs/phase-06.md) for measurements.
 
 ### Services and checks
 

@@ -83,17 +83,18 @@ resolution and document integration remain.
 ## Phase 06
 
 - [ ] 06 — Document Indexing (10 points)
+  - [x] 06-A — Verify reusable CPU embeddings on a bounded Reuters sample.
   - [ ] Recreate only the project index. Embed title plus content and bulk load batches of 500–2,000 using NEWID as _id.
   - [ ] Record geopoint_source in priority order of dateline city, most frequent body place, first PLACES country centroid, then empty.
   - [ ] Use publication dates. If a date is absent, document any approximation from the median normalized temporal expressions.
 
-**Status** Not started
+**Status** 06-A implemented, pending review. 06-B indexing has not started.
 
 **Acceptance** Repeated rebuilds log failures and print a verified final count of 21,578. Test each fallback.
 
-- **Implementation notes** —
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** [06-A handoff](handoffs/phase-06.md) covers MiniLM and the vector contract.
+- **Tests and results** Three tests and Ruff passed. Notebook ran on 32 articles.
+- **Known limitations** Truncation at 256 tokens. Indexing awaits accepted extraction and mapping.
 
 ## Phase 07
 
