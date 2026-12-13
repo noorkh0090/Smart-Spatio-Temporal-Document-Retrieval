@@ -83,6 +83,9 @@
 
 ## Documentation
 
+- Maintain one `docs/handoffs/phase-XX.md` per phase. Read relevant handoffs before dependent work.
+- Append decisions, results, issues and interface changes after each implementation or correction.
+- Preserve earlier entries and never overwrite teammates' handoff files.
 - Update `README.md` when setup or usage changes.
 - Update `docs/PROGRESS.md` after each task with status and acceptance evidence.
 - Record implementation and testing commands, actual results and known limitations.

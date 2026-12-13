@@ -40,3 +40,16 @@ To stop services without deleting indexed data, run `docker compose down`.
 
 Raw source files are under `data-project-IR/`. Do not modify them. Do not commit the virtual environment, model caches or generated data.
 Index rebuild instructions will be added when the indexing pipeline is implemented.
+
+## Read articles from Python
+
+From the repository root in the project environment, use the lazy iterator below.
+
+```python
+from src.parser import iter_articles
+
+first = next(iter_articles("data-project-IR"))
+print(first["id"], first["title"])
+```
+
+See the [Phase 03 handoff](docs/handoffs/phase-03.md) for field types, missing dates and verification commands.

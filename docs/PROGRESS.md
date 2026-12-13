@@ -19,17 +19,17 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
 
 ## Phase 02
 
-- [ ] 02 — AGENTS.md and Project Organization
+- [x] 02 — AGENTS.md and Project Organization
   - [x] Write permanent instructions and a checklist aligned with handout §§4–7.
   - [x] Verify scope, line count, coverage and grading.
 
-**Status** Implemented, pending review
+**Status** Accepted by the user
 
 **Acceptance** AGENTS.md has fewer than 200 lines, all phases are represented and marks total 100. Only the two requested files are added.
 
-- **Implementation notes** Codex assisted with drafting and checking both documents. Keep this phase open until reviewed.
+- **Implementation notes** Codex assisted with drafting and checking both documents.
 - **Tests and results** PowerShell line and rubric checks, handout review and git status --short --untracked-files=all.
-- **Known limitations** Review pending. Documentation only.
+- **Known limitations** Documentation only.
 
 ## Phase 03
 
@@ -37,13 +37,13 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
   - [ ] Stream one dictionary per REUTERS block across all 22 latin-1 files. Decode entities and handle malformed SGML and control characters.
   - [ ] Map NEWID, title, body as content, ISO publication timestamp, dateline, places, topics and authors. Split bylines into first_name and last_name with null email.
 
-**Status** Not started
+**Status** In progress. Phase 03-A implemented, awaiting review.
 
 **Acceptance** Report 21,578 unique articles and separate missing title, body and dateline counts. Check NEWID 1, BRIEF and UNPROC records.
 
-- **Implementation notes** —
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** See the [Phase 03 handoff](handoffs/phase-03.md) for the parser contract and commands.
+- **Tests and results** 10 pytest cases passed. Ruff passed. Streamed 21,578 distinct IDs with consistent fields.
+- **Known limitations** Dates unavailable for 15370 and 17192. Full statistics and CLI remain for 03-B.
 
 ## Phase 04
 
