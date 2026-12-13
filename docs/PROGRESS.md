@@ -51,13 +51,19 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
   - [ ] Extract temporal_expressions from titles and bodies. Store surface text and ISO values or ranges relative to publication dates.
   - [ ] Extract GPE, LOC and FAC mentions into georeferences with text, coordinates and country where resolved. Cache each distinct lookup locally and respect rate limits.
 
-**Status** Not started
+**Status** In progress. Phases 04-A and 04-B implemented; geocoding, coordinate
+resolution and document integration remain.
 
 **Acceptance** Both arrays exist for every article. Verify relative dates, week ranges, cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
-- **Implementation notes** —
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** See the [Phase 04 handoff](handoffs/phase-04.md) for the
+  temporal schema, DateDataParser comparison, range conventions, geographic NER contract
+  and model limitations.
+- **Tests and results** 44 full-suite pytest tests passed. Ruff passed for `src` and
+  `tests`. Deterministic Reuters examples inspected; no accuracy claim.
+- **Known limitations** Geographic mentions have no coordinates or disambiguation yet.
+  spaCy can return duplicate or overly broad mentions. Phase 04-C must resolve locations,
+  add caching and integrate both arrays into article extraction.
 
 ## Phase 05
 

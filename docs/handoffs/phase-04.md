@@ -141,3 +141,117 @@ existing parser’s title/content and article IDs, define ambiguity handling, an
 geocoder results while respecting provider limits. Keep temporal extraction reusable for
 later query processing; integrate both extraction arrays only when the relevant phase is
 authorized.
+
+## 2026-12-13 — Phase 04-B temporal simplification and geographic NER
+
+**Status:** Phase 04-B's NER intermediate is implemented. Phase 04-C still needs place
+disambiguation, geocoding/cache, coordinates and article-level integration. Phase 04 remains
+in progress. Codex assisted with implementation, tests, and documentation.
+
+### Changes
+
+- Replaced the previous 439-line temporal implementation with a 295-line version using
+  `dateparser.DateDataParser` for date normalization and precision. Kept only targeted
+  rules for ranges, approximate month parts, numeric-order ambiguity and spaCy's merged
+  entity spans.
+- Added `src/nlp.py` as the single lazy, thread-safe `en_core_web_lg` loader used by both
+  extractors.
+- Added `src/geographic.py` with the reusable `extract_georeferences(text)` interface.
+  It returns mention `text` and `label` for `GPE`, `LOC`, and `FAC`; a leading determiner
+  "the" is excluded where spaCy includes it in an entity span. No coordinates or place
+  disambiguation are attempted.
+- Added `tests/test_geographic.py`, expanded temporal regression coverage, updated README
+  extraction usage, and updated only the Phase 04 section of `docs/PROGRESS.md`.
+- No dependency or pretrained model was added. The existing project environment already
+  includes dateparser 1.5.1, spaCy 3.8.21 and `en_core_web_lg` 3.8.0. Existing setup
+  commands install these; no extra installation command is needed. Cite dateparser,
+  spaCy, and the `en_core_web_lg` model in the report.
+
+### Library comparison and temporal rules
+
+Tested dateparser 1.5.1 against the required phrases with a historical
+`RELATIVE_BASE=datetime(1987, 2, 26)`. `DateDataParser` correctly returned the required
+day/month/year precision for “February 22”, “February 1987”, “last year”, “last Tuesday”,
+“next month”, and “15 June 1987”. It also parsed “5/14/82” as 1982-05-14. It did not
+normalize “early January” or either week range.
+
+`dateparser.search.search_dates` was also tested. It returned only `February 22` from
+“the week ended February 22”, split “last week of March 1987” into fragments, and
+misidentified “may” in ordinary prose as a month. It is not used for full-text search.
+Instead, spaCy DATE spans are normalized by DateDataParser; narrowly scoped rules handle
+week ranges and approximate month parts. A spaCy `AUX` entity “May” is excluded, while
+calendar “May” remains extractable.
+
+- Every parse uses the supplied reference date; when absent, a fixed internal anchor is
+  used only to parse absolute values, while relative and incomplete values remain
+  unresolved. No system/current date is used.
+- Numeric dates resolve only when one of the first two fields is greater than 12, making
+  month/day order identifiable. When both fields are 12 or less, retain an unresolved
+  result rather than guessing. Two-digit years follow the explicit pivot: `00`–`68` map
+  to 2000–2068 and `69`–`99` to 1969–1999.
+- “Last week of March 1987” is now the last complete Monday–Sunday week wholly within
+  March: 1987-03-23 through 1987-03-29. This supersedes the earlier 04-A handoff's
+  week-containing-month-end convention.
+- “Early”, “mid” and “late” month expressions retain the 5th/15th/25th approximations
+  with `approximate: true`; other unnormalizable DATE spans retain the existing unresolved
+  output shape.
+
+### Geographic interface
+
+```python
+from src.geographic import extract_georeferences
+
+extract_georeferences("Brazil and the Persian Gulf are near New York.")
+# [{"text": "Brazil", "label": "GPE"},
+#  {"text": "Persian Gulf", "label": "LOC"},
+#  {"text": "New York", "label": "GPE"}]
+```
+
+The function accepts article fields or query text, loads the shared model lazily, returns
+only the three requested labels, and preserves repeated mentions. It does not interpret
+whether “Georgia” is the country or US state, or whether “Salvador” refers to Brazil;
+coordinates and context-sensitive resolution are deferred to Phase 04-C.
+
+### Reuters smoke sample
+
+Inspected NEWIDs 1, 5 and 99 from Reuters-21578, Distribution 1.0 using
+`iter_articles("data-project-IR")`, extracting title and content separately:
+
+- NEWID 1: the expected “early January” and “the week ended February 22” outputs were
+  retained. Geographic NER returned Bahia, New York, U.S. and Uruguay among its mentions.
+  It also emitted repeated and overly broad spans (for example “New York Dec”).
+- NEWID 5: “5/14/82” resolved to 1982-05-14; “7/1/82” stayed unresolved because its
+  month/day order is ambiguous.
+- NEWID 99: “FEB 26” resolved to 1987-02-26. Some table-like phrases such as “Two weeks
+  ended Feb 25” remain unresolved; the implemented range rule covers singular “week
+  ended” expressions.
+
+This is a deterministic implementation smoke test, not an accuracy measure or annotated
+evaluation.
+
+### Validation
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/ruff check src tests
+git diff --check
+```
+
+Results: **44 passed** in the full pytest suite; Ruff and `git diff --check` passed.
+Pylance diagnostics were empty for the changed Python implementation and geographic test.
+The final suite emitted the environment's PyTorch NVML warning. An earlier focused run
+reported two failures: dateparser's `"week"` period was not treated as a normalized
+relative point, and a noisy NER span hid its nested `FEB 26` date. Both were corrected and
+are covered by the final passing suite.
+
+### Limitations and next steps
+
+- NER output can contain duplicate or overly broad geography spans. Keep these observed
+  errors visible for later sampling; do not claim geographic accuracy without annotations.
+- The temporal candidate recognizer can retain unresolved merged DATE spans such as
+  “late this year” or “June/July”. Two-week-ended table phrases are not yet represented as
+  ranges.
+- Phase 04-C should geocode/cache extracted place mentions, document Salvador/Georgia
+  ambiguity handling, preserve mention provenance, and integrate temporal/geographic
+  outputs on parsed article titles and content. Do not use Reuters PLACES labels as
+  geographic extractor predictions.

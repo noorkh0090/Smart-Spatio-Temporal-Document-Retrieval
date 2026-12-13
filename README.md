@@ -54,6 +54,31 @@ print(first["id"], first["title"])
 
 See the [Phase 03 handoff](docs/handoffs/phase-03.md) for field types, missing dates and verification commands.
 
+## Extract temporal and geographic mentions
+
+The project setup installs spaCy, `dateparser`, and the `en_core_web_lg` model. The same
+extractors can be called for article fields or query strings:
+
+```python
+from src.geographic import extract_georeferences
+from src.parser import iter_articles
+from src.temporal import extract_temporal_expressions
+
+article = next(iter_articles("data-project-IR"))
+temporal_expressions = (
+    extract_temporal_expressions(article["title"], article["date"])
+    + extract_temporal_expressions(article["content"], article["date"])
+)
+geographic_mentions = (
+    extract_georeferences(article["title"])
+    + extract_georeferences(article["content"])
+)
+```
+
+Temporal results preserve precision, unresolved values, approximations and inclusive range
+bounds. Geographic results contain mention text and spaCy's `GPE`, `LOC` or `FAC` label;
+coordinates and place disambiguation are handled in a later phase.
+
 ## Validate and export Reuters
 
 Run from the root with the virtual environment activated. No Elasticsearch service is needed.
