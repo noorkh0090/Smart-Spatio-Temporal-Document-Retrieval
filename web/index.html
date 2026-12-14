@@ -144,18 +144,37 @@ function add(parent, tag, text='') {
   parent.append(child)
   return child
 }
-const months = ['February','March','April','May','June','July','August','September','October']
+const months = new Map()
+let fullTimeline
+function archiveDays() {
+  if (!fullTimeline) {
+    fullTimeline = get('analytics/timeline').then(days => {
+      const formatter = new Intl.DateTimeFormat('en', {month:'long', timeZone:'UTC'})
+      for (const {date,count} of days) {
+        if (!count) continue
+        const name = formatter.format(new Date(date))
+        if (!months.has(name)) months.set(name, [])
+        months.get(name).push(Number(date.slice(-2)))
+      }
+      for (const select of document.querySelectorAll('.month')) {
+        for (const name of months.keys()) select.add(new Option(name, name))
+      }
+      return days
+    }).catch(error => {
+      fullTimeline = null
+      throw error
+    })
+  }
+  return fullTimeline
+}
 function setupDate(form) {
   const mode = form.querySelector('.mode'), month = form.querySelector('.month')
   const day = form.querySelector('.day'), custom = form.elements.time
-  for (const name of months) month.add(new Option(name, name))
   function updateDays() {
-    const m = months.indexOf(month.value) + 2
+    const days = months.get(month.value)
     day.length = 1
-    day.disabled = m < 2
-    if (day.disabled) return
-    const last = m === 10 ? 20 : new Date(1987, m, 0).getDate()
-    for (let d = m === 2 ? 26 : 1; d <= last; d++) day.add(new Option(d, d))
+    day.disabled = !days
+    for (const d of days || []) day.add(new Option(d, d))
   }
   function updateMode() {
     custom.hidden = mode.value !== 'custom'
@@ -172,7 +191,8 @@ function setupDate(form) {
   })
   function setDate(expression) {
     const match = expression.match(/^(?:(\d+) )?(\w+) 1987$/)
-    const simple = match && months.includes(match[2])
+    const days = match && months.get(match[2])
+    const simple = days && (!match[1] || days.includes(Number(match[1])))
     month.value = simple ? match[2] : ''
     updateDays()
     day.value = simple ? match[1] || '' : ''
@@ -183,6 +203,9 @@ function setupDate(form) {
   return setDate
 }
 const dates = new Map([[search, setupDate(search)], [timeline, setupDate(timeline)]])
+archiveDays().catch(() => {
+  $('#search .status').textContent = 'Date choices unavailable. Use a custom expression or reload to retry.'
+})
 function fill(form, [text, time, place]) {
   form.elements.text.value = text
   dates.get(form)(time)
@@ -265,8 +288,7 @@ function articles(box, rows) {
     const point = row.geopoint
     const location = point ? point.lat.toFixed(3)+', '+point.lon.toFixed(3) : 'Location unavailable'
     add(body,'p',[row.date?.slice(0,10)||'Date unavailable',location,'Reuters '+row.id].join('  ·  ')).className='meta'
-    const text = row.content || 'No excerpt available.'
-    add(body,'p',text.slice(0,340)+(text.length>340?'…':''))
+    add(body,'p',row.excerpt || 'No excerpt available.')
     const details = add(body,'details')
     add(details,'summary','Ranking score '+row.score.toFixed(4)+' · View breakdown')
     add(details,'p',Object.entries(row.scores).map(([k,v])=>k+' '+v.toFixed(4)).join('  ·  '))
@@ -381,7 +403,8 @@ search.onreset=()=>{
 }
 function runTimeline() {
   const params=new URLSearchParams(new FormData(timeline))
-  load('timeline','#plot',signal=>get('analytics/timeline?'+params,signal),chart)
+  const filtered = [...params.values()].some(value=>value.trim())
+  load('timeline','#plot',signal=>filtered ? get('analytics/timeline?'+params,signal) : archiveDays(),chart)
 }
 timeline.onsubmit=e=>{e.preventDefault();runTimeline()}
 timeline.onreset=()=>setTimeout(runTimeline,0)
