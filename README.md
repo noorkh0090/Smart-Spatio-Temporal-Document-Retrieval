@@ -2,7 +2,7 @@
 
 IR course project using Reuters-21578, Distribution 1.0.
 
-Phases 01–08 are reviewed and accepted. See the [integration audit](docs/INTEGRATION_AUDIT.md)
+Phases 01–09 are reviewed and accepted. See the [Phases 01–08 integration audit](docs/INTEGRATION_AUDIT.md)
 for verified versions, index checks, timings and outstanding evaluation work.
 With the existing index running, use one client for both services.
 
@@ -22,6 +22,32 @@ with Elasticsearch("http://127.0.0.1:9200") as es:
 Run the [autocomplete](notebooks/07_title_autocomplete.ipynb) and
 [ranking](notebooks/08_search_ranking.ipynb) notebooks in the project kernel.
 Ranking defaults remain provisional until human calibration and a pre-evaluation freeze.
+
+## Geographic and temporal analytics
+
+Run this example from the repository root with the project environment active
+and the existing Elasticsearch index running.
+
+```python
+from elasticsearch import Elasticsearch
+from src.analytics import country_counts, daily_histogram, top_georeferences
+
+with Elasticsearch("http://127.0.0.1:9200") as es:
+    for place in top_georeferences(es)["places"]:
+        print(place["name"], place["mentions"], place["articles"])
+    counts = country_counts(es)
+    print(counts["labels"]["usa"], counts["countries"]["US"])
+    days = daily_histogram(es, ("crude oil", "", "Persian Gulf"), radius_km=500)
+    print(sum(day["count"] for day in days))  # 38 articles
+```
+
+Omit the query for the full timeline. Each supplied text, time or place filter
+must match. The histogram includes zero-count days and excludes undated articles.
+Open [09_analytics.ipynb](notebooks/09_analytics.ipynb), select the project
+`.venv` Python kernel and run all cells in order to display the map, Reuters
+label comparison and daily charts. The map needs the cached Natural Earth
+boundaries described below. See the [Phase 09 handoff](docs/handoffs/phase-09.md)
+for coordinate selection and filter details.
 
 ## Environment setup
 

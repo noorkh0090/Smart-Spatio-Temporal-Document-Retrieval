@@ -127,11 +127,11 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 ## Phase 09
 
-- [ ] 09 — Analytics (5 points)
+- [x] 09 — Analytics (5 points)
   - [x] Use nested terms on georeferences.text for the top 10 places with distinct article counts. Map them and compare with Reuters PLACES counts.
   - [x] Plot a daily date_histogram with calendar_interval 1d from 26 February to 20 October 1987. Accept an optional query tuple.
 
-**Status** Implemented, pending review.
+**Status** Reviewed and accepted.
 
 **Acceptance** Verify the map, label comparison and daily totals. Demonstrate unfiltered coverage and crude oil near the Persian Gulf.
 
