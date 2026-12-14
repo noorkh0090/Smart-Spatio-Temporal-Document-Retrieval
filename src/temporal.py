@@ -58,6 +58,13 @@ NUMERIC_DATE = re.compile(
     r"(?P<year>\d{2}|\d{4})\b"
 )
 EXPLICIT_YEAR = re.compile(r"\b\d{4}\b")
+YEAR_LABEL = re.compile(
+    r"(?:(?:the\s+)?year\s+|the\s+)?(\d{4})\s+(?:years?|yrs?)", re.IGNORECASE
+)
+# Standalone wire times and high/low/bid/ask quotations can look like dates.
+NON_DATE = re.compile(
+    r"\d{4}\s*GMT|(?:\d{4}[HLAB]\s+)+\d{4}(?:\s+\d{4})*", re.IGNORECASE
+)
 TEMPORAL_CUE = re.compile(
     rf"\d|\b{MONTH}\b|\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
     r"|today|yesterday|tomorrow|ago|early|middle|mid|late"
@@ -160,6 +167,12 @@ def _two_digit_year(year: int, reference: date | None) -> int:
 def _normalize_single(
     text: str, parser: DateDataParser, reference: date | None
 ) -> TemporalExpression | None:
+    # dateparser treats "1986 year" as a duration relative to publication.
+    label = YEAR_LABEL.fullmatch(text)
+    if label and int(label[1]):
+        return _value(text, label[1], "year")
+    if NON_DATE.fullmatch(text):
+        return _unresolved(text)
     numeric = NUMERIC_DATE.fullmatch(text)
     if numeric:
         first, second = int(numeric["first"]), int(numeric["second"])
@@ -199,6 +212,9 @@ def _normalize_single(
     if data.period == "month":
         return _value(text, parsed.strftime("%Y-%m"), "month")
     if data.period == "year":
+        if parsed.year < 1000:
+            # Bare 0xxx tokens in Reuters include clock times and price fragments.
+            return _unresolved(text)
         return _value(text, str(parsed.year), "year")
     return _unresolved(text)
 

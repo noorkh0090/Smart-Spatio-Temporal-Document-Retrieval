@@ -196,3 +196,48 @@ for key in ["1","12793","15370","17192"]:
 print(es.cat.indices(index=index,bytes="b",h="health,index,pri.store.size"))
 '@ | .\.venv\Scripts\python.exe -
 ```
+
+## 2026-12-14 — Temporal integrity correction on phase-06
+
+Supersedes the short-year workaround above. Codex updated src/temporal.py,
+config/index_mapping.json and tests/test_temporal.py. Restored the exact date
+format yyyy-MM-dd||yyyy-MM||yyyy. The seven temporal keys are unchanged.
+
+The full source scan found 417 short values across 281 articles. Reproduced
+dateparser subtracting 1986 years from 1987 for "1986 year" (ID 27).
+Explicit year labels now take priority. Recovered 78 references to 1986 and
+31 to 1985. The other 308 were 288 ambiguous zero-leading numbers (0600 in
+20861, currency fraction 0575 in 14216), seven GMT times and thirteen market
+quotes. Multilingual parsing interpreted "1550L 1543" (13937) as a duration
+yielding 437. Reject these quote and clock spans and leave unsupported short
+year results unresolved. The same patterns caught another 19 previously
+resolved values of valid length. No arbitrary century pivot or padding.
+
+Re-normalized affected candidates from original text and publication reference.
+Scanned 49,139 records. Changed 436 records in 290 articles. 327 became
+unresolved, reducing resolved records from 36,315 to 35,988. No malformed
+values remain. This verifies representation, not semantic accuracy of all
+four-digit numbers. Bare early years can be ambiguous without historical context.
+
+Tested migration and cloning on eight disposable documents. Since the existing
+date format cannot be narrowed in place, streamed complete sources into a new
+strict index. Verified IDs, per-document hashes, fields, dates, range order
+and nested queries before replacement. Confirmed original sequence number
+unchanged, blocked writes and cloned a rollback copy. Replaced the concrete
+index from the verified candidate and rechecked every hash. Compared the
+rollback copy directly with production by ID. All 21,578 non-temporal records
+matched exactly including vectors, coordinates, geography and publication dates.
+All temporal texts and ordering matched. Zero failed documents. Nested year
+1986 found ID 27 and range end 1987-02-22 found ID 1. Production writable.
+Removed only temporary copies after verification. Single-node yellow persists.
+
+PowerShell verification with cached models and the project service running:
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+.\.venv\Scripts\python.exe -m pytest -q --tb=short --disable-warnings
+.\.venv\Scripts\python.exe -m ruff check src tests
+```
+
+110 passed with six warnings in 79.72 s. Ruff passed. The full ID scan above
+can be repeated and should now report zero short years.

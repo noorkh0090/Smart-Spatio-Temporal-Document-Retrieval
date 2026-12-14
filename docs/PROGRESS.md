@@ -91,7 +91,8 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 - **Implementation notes** [Phase 06 handoff](handoffs/phase-06.md) covers CPU embeddings, indexing and reproduction.
 - **Tests and results** 97 passed. Scoped Ruff passed. Disposable rebuild and notebook passed. Full run verified 21,578 distinct IDs with zero failures.
-- **Known limitations** 2,115 missing points, one missing date and one missing vector. Short years need review. Single-node replica unassigned.
+- **Temporal correction** Strict date format restored. All 21,578 IDs verified, zero malformed values, 110 tests passed. See the Phase 06 handoff.
+- **Known limitations** 2,115 missing points, one missing date and one missing vector. Ambiguous temporal mentions remain unresolved. Single-node replica unassigned.
 
 ## Phase 07
 

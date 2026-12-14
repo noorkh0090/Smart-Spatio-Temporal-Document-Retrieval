@@ -110,7 +110,7 @@
         "type": "nested",
         "properties": {
           "text": {"type": "text"},
-          "value": {"type": "date", "format": "yyyy-MM-dd||yyyy-MM||yyyy||y"},
+          "value": {"type": "date", "format": "yyyy-MM-dd||yyyy-MM||yyyy"},
           "range_start": {"type": "date", "format": "yyyy-MM-dd"},
           "range_end": {"type": "date", "format": "yyyy-MM-dd"},
           "precision": {"type": "keyword"},

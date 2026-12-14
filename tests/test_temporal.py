@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from src.temporal import extract_temporal_expressions
+from src.temporal import _dateparser, _normalize_single, extract_temporal_expressions
 
 
 def extract(text, reference="1987-02-26"):
@@ -193,3 +193,35 @@ def test_results_are_deterministic_and_json_serializable():
 def test_datetime_reference_uses_its_calendar_date():
     (item,) = extract_temporal_expressions("last Tuesday", date(1987, 2, 26))
     assert item["value"] == "1987-02-24"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("1986 year", "1986"),
+        ("1986 YEAR", "1986"),
+        ("the year 1986 year", "1986"),
+        ("1985 yr", "1985"),
+        ("1985 years", "1985"),
+        ("1066", "1066"),
+        ("0600", None),
+        ("0575", None),
+        ("0900 GMT", None),
+        ("1430 GMT", None),
+        ("1550L 1543", None),
+        ("1455L 1456H 1451", None),
+        ("1925H 1934", None),
+    ],
+)
+def test_reuters_year_candidates(text, expected):
+    reference = date(1987, 2, 26)
+    result = _normalize_single(text, _dateparser(reference), reference)
+    assert result == {
+        "text": text,
+        "value": expected,
+        "precision": "year" if expected else "unknown",
+        "resolved": expected is not None,
+        "approximate": False,
+        "range_start": None,
+        "range_end": None,
+    }
