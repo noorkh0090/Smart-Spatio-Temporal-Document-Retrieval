@@ -197,3 +197,138 @@ For 08-C plan candidate coverage for textless queries and large ties. Avoid
 restricting fusion to intersections of these top tens. Decide how missing evidence,
 approximate dates and coarse points contribute. Reserve separate training queries
 for calibration. No fusion, tuning or manual relevance judgments in this phase.
+
+## 2026-12-14 — 08-C implemented, pending review
+
+Branch phase-08 from d919f13889a73228b96856bbc615e0ae2da15585.
+08-A and 08-B accepted. Codex extended src/search.py (276 lines, +120 net),
+notebook 08 and Phase 08 tracking. Added tests/test_hybrid.py and
+tests/integration/test_hybrid_search.py. No new dependencies. Existing 27-line
+query processor unchanged. Production index read only, 21,578 documents.
+
+### API for Phases 10 and 11
+
+Pass `process_query((text, time, place), reference_date=...)` to
+`hybrid_search(es, query, limit=10, *, variant="D", weights=None, sigma_days=7,
+sigma_km=500, reward_all=True, index="reuters21578")`. Return rows contain id,
+title, excerpt (first 200 content characters), date, geopoint, scores (active
+normalized components only) and score (weighted sum). No vectors leave the
+retrieval API. Use limit=20 for Phase 11 pooling with the same settings per variant.
+Preserve the query tuple, variant and rank with each result. Do not label results
+automatically. Q5 A/B have no active signals. Record these as inapplicable empty
+lists and agree on evaluation treatment before computing metrics.
+
+Empty tuple or no variant signals returns []. A supplied unresolved or multiple
+time/place candidate raises ValueError even if a variant excludes that signal.
+Report validation errors to the caller. Use the existing historical date policy.
+Query weights are a complete dictionary of finite nonnegative numbers. Divide by
+the sum for active signals once per query. Reject zero active sum. Missing document
+evidence contributes zero, with no per-document adjustment.
+
+Elasticsearch evaluates optional should clauses over the full index, without
+shortlists, approximate kNN or lexical prefilter. At least one active clause must
+match. Documents lacking every active field/match have no evidence and are omitted.
+Named inner clauses report raw contributions. Multiplicative outer weights avoid
+overriding the spatial function's replace mode. Order by score then keyword ID.
+A uses lexical, B lexical and semantic, C lexical and both decays, D all available.
+
+- b/(b+10) monotonically saturates BM25 at a fixed half-score pivot of 10.
+  This avoids dependence on top-k or query-specific extrema. It is a heuristic.
+  b uses title^3 and content OR plus an optional second multi_match AND for
+  multiword queries (all analyzed terms in one field). The original independent
+  lexical_search remains plain OR. Partial matches remain candidates.
+- Divide the existing cosine + 1 by two. A missing vector contributes zero.
+- Retain publication-day interval and spherical point Gaussians from 08-B.
+  Keep event time distinct. No additional nested score, country membership
+  bonus or PLACES label feature. Extra mentions can refer to unrelated events.
+
+### Training-only comparison
+
+Reserve these four tuples exclusively for calibration. Notebook 08 lists top-five
+candidate IDs for each profile for human review. Compared OR, OR with AND bonus,
+bonus with 40/40/10/10 percent weights, and bonus with scales 14 days/1000 km.
+Inspected actual text, dates and locations. Examples:
+
+- Coffee production / March 1987 / Colombia. The wide profile moved April 8
+  story 15198 to second. The text-heavy profile raised Madagascar report 7143
+  to third. Both weaken the intended time or place constraint.
+- Car exports / April 1987 / Japan. The bonus moved 16760, reporting Japanese
+  vehicle exports on April 17, above March 30 article 10680. The Tokyo point
+  for leader 10740 obscures that the body also concerns Nissan Mexicana.
+- Gold mining / June 1987 / South Africa. Toronto earnings article 17791 led all
+  profiles despite a near-zero spatial score. Country point distance is a weak
+  proxy for coverage. A reporting city and an event country can differ.
+- Bank profits / March 1987 / New York. With the bonus, New York Citicorp
+  article 9048 rose to second behind Washington-based banking report 3029.
+  Its body discusses expected growth in retail banking income.
+
+Locked for these runs before Q1–Q5: bonus on, 0.35 lexical, 0.35 semantic,
+0.15 temporal, 0.15 spatial, 7 days and 500 km. Retain those starting numbers
+because the alternatives showed tradeoffs without a consistent reason to change.
+No human labels or metric claims. Review training candidates and confirm/freeze
+the configuration before formal Phase 11 evaluation. Never tune on Q1–Q5.
+
+### Measured production results
+
+Retrieval-only milliseconds with processed queries, then IDs in rank order.
+
+```text
+Q1 (cocoa harvest, February 1987, Brazil)
+A 27.61 ms [15095, 17568, 1, 20005, 18397, 11459, 4470, 15106, 1582, 1785]
+B 34.54 ms [1, 15095, 4470, 17568, 11459, 18397, 20005, 11811, 14204, 3225]
+C 49.22 ms [1, 1582, 1785, 275, 2521, 4470, 3225, 934, 1246, 1591]
+D 54.98 ms [1, 1582, 1785, 275, 4470, 3225, 2521, 15095, 3190, 17568]
+Q2 (oil prices OPEC, last week of March 1987, Persian Gulf)
+A 33.53 ms [19285, 19588, 17359, 6177, 6208, 3571, 144, 1909, 17478, 597]
+B 38.89 ms [19285, 19588, 6208, 6177, 17359, 3571, 597, 144, 17478, 19497]
+C 45.24 ms [8610, 8672, 6348, 10632, 13236, 5167, 5273, 6996, 6177, 6208]
+D 49.57 ms [8610, 8672, 6348, 10632, 5167, 6996, 13236, 5273, 6208, 6177]
+Q3 (interest rates, , Tokyo)
+A 23.26 ms [17063, 17247, 322, 3493, 12073, 14642, 15310, 15552, 1995, 20769]
+B 28.09 ms [322, 13024, 7310, 12084, 7538, 16083, 2952, 17191, 11776, 20759]
+C 27.97 ms [322, 7538, 17448, 17943, 17883, 2988, 16074, 221, 225, 17077]
+D 39.78 ms [322, 7538, 221, 16074, 225, 17448, 17883, 17943, 17077, 8103]
+Q4 (grain exports, April 1987, )
+A 26.67 ms [13179, 14716, 4637, 11065, 11316, 12361, 12428, 13173, 13861, 7215]
+B 33.17 ms [14716, 12428, 11065, 11316, 13179, 4637, 7215, 13173, 13861, 15500]
+C 33.95 ms [13179, 14716, 12361, 12428, 13173, 13861, 11316, 15500, 11065, 12711]
+D 42.27 ms [14716, 12428, 13179, 11065, 11316, 13173, 13861, 15500, 12361, 15914]
+Q5 (, 15 June 1987, London)
+A 0.04 ms no active signals
+B 0.01 ms no active signals
+C 25.62 ms [18395, 18396, 18435, 18438, 18446, 18474, 18483, 18495, 18497, 18499]
+D 26.24 ms [18395, 18396, 18435, 18438, 18446, 18474, 18483, 18495, 18497, 18499]
+```
+
+| Query | D top ID | Final | Lexical | Semantic | Time | Place |
+|---|---|---|---|---|---|---|
+| Q1 | 1 | 0.69646 | 0.75777 | 0.80300 | 1.00000 | 0.00125 |
+| Q2 | 8610 | 0.79132 | 0.75848 | 0.77400 | 1.00000 | 0.69966 |
+| Q3 | 322 | 0.85555 | 0.86022 | 0.78897 | - | 1.00000 |
+| Q4 | 14716 | 0.86189 | 0.86181 | 0.80279 | 1.00000 | - |
+| Q5 | 18395 | 1.00000 | - | - | 1.00000 | 1.00000 |
+
+A separate depth-1000 check confirmed Q2 article 8610 went from B rank 44 to D
+rank 1. It quotes Kuwait's oil minister on OPEC output and prices on March 24,
+inside March 23–29. Article 19285, a June 19 US crude price story from New York,
+fell from 1 to 53. Its time and place scores were effectively zero. Q5's top
+London result 18395 was absent from both standalone top tens. Q1's Bahia story
+received spatial 0.00125 despite being in Brazil, illustrating point bias.
+
+Fresh Python process after imports, cached weights, Q1 D: 10,409.05 ms processing
+plus 113.62 ms search, 10,522.67 ms total. Immediate repeat 27.66 + 94.64 =
+122.30 ms. No server cache flush. Notebook warm end-to-end D times for Q1–Q5
+were 95.52, 103.56, 69.61, 87.74 and 57.46 ms. Single observations only.
+Exact vector scoring scales linearly and named breakdowns add work per hit.
+
+### Verification
+
+All ten code cells executed in the project kernel with outputs saved. IPython
+history was read-only. Focused pytest passed 29 tests (3 warnings) in 16.08 s.
+Ruff passed. The missing-evidence test creates and removes a UUID fixture index.
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+.\.venv\Scripts\python.exe -m ruff check src tests notebooks/08_search_ranking.ipynb
+.\.venv\Scripts\python.exe -m pytest -q tests/test_search.py tests/test_decay.py tests/test_hybrid.py tests/integration/test_text_retrieval.py tests/integration/test_decay_search.py tests/integration/test_hybrid_search.py --tb=short --disable-warnings
+```
