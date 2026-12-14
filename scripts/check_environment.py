@@ -1,8 +1,8 @@
 """Smoke-check local prerequisites without creating or modifying an index."""
 import argparse
+import sys
 from importlib import import_module
 from pathlib import Path
-import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -17,12 +17,12 @@ def main() -> int:
         try:
             action()
             print(f"PASS: {name}")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - report every failed probe before exiting
             failures.append(name)
             print(f"FAIL: {name}: {exc}")
 
     def check_python():
-        if sys.version_info < (3, 10):
+        if sys.version_info < (3, 10):  # noqa: UP036 - diagnose unsupported interpreters
             raise RuntimeError("Python 3.10+ required")
 
     def check_data():

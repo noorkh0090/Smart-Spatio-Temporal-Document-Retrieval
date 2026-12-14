@@ -1,6 +1,6 @@
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 VENV_DIR = PROJECT_ROOT / ".venv"
@@ -11,7 +11,7 @@ def run(command: list[str]) -> None:
 
 
 def main() -> None:
-    if sys.version_info < (3, 10):
+    if sys.version_info < (3, 10):  # noqa: UP036 - bootstrap runs outside the venv
         raise SystemExit("Python 3.10 or newer is required.")
     run([sys.executable, "-m", "venv", str(VENV_DIR)])
     python = VENV_DIR / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")

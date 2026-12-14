@@ -2,6 +2,27 @@
 
 IR course project using Reuters-21578, Distribution 1.0.
 
+Phases 01–08 are reviewed and accepted. See the [integration audit](docs/INTEGRATION_AUDIT.md)
+for verified versions, index checks, timings and outstanding evaluation work.
+With the existing index running, use one client for both services.
+
+```python
+from elasticsearch import Elasticsearch
+from src.autocomplete import autocomplete
+from src.query_processing import process_query
+from src.search import hybrid_search
+
+with Elasticsearch("http://127.0.0.1:9200") as es:
+    titles = autocomplete(es, "coc")
+    if titles:
+        query = process_query((titles[0]["title"], "February 1987", "Brazil"))
+        print(hybrid_search(es, query)[0:1])
+```
+
+Run the [autocomplete](notebooks/07_title_autocomplete.ipynb) and
+[ranking](notebooks/08_search_ranking.ipynb) notebooks in the project kernel.
+Ranking defaults remain provisional until human calibration and a pre-evaluation freeze.
+
 ## Environment setup
 
 Prerequisites: Python 3.10+ (3.11 recommended), Docker Desktop or Docker Engine with Compose v2, and internet access for dependency and model downloads.

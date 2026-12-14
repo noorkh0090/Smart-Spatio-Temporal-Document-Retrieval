@@ -96,10 +96,10 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 ## Phase 07
 
-- [ ] 07 — Title Autocomplete (10 points)
-  - [ ] Return the top 10 matching titles from character three onward. Explain the fuzzy matching strategy.
+- [x] 07 — Title Autocomplete (10 points)
+  - [x] Return the top 10 matching titles from character three onward. Explain the fuzzy matching strategy.
 
-**Status** Implemented, pending review.
+**Status** Reviewed and accepted. [Integrated verification](INTEGRATION_AUDIT.md).
 
 **Acceptance** Demonstrate no results for co, cocoa titles including BAHIA COCOA REVIEW for coc and cocao, and relevant titles for opec oil.
 
@@ -109,7 +109,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 ## Phase 08
 
-- [ ] 08 — Search and Ranking (15 points)
+- [x] 08 — Search and Ranking (15 points)
   - [x] Accept optional text, time and place components. Reuse Phase 04 for date ranges and coordinates.
   - [x] Compare separate BM25 and cosine rankings for Q1–Q4 and verify Q5 skips text retrieval.
   - [x] Verify independent Gaussian scores on inclusive publication intervals and great-circle distances, including textless Q5.
@@ -117,7 +117,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
   - [x] Compare weights and scales on separate training queries and lock settings for the demonstration.
   - [ ] Review training candidates with human judgments and confirm frozen settings before Phase 11.
 
-**Status** Hybrid structure accepted. Country scoring correction implemented, pending review.
+**Status** Reviewed and accepted including country scoring. [Integrated verification](INTEGRATION_AUDIT.md) passed 160 tests. Human calibration and the evaluation freeze remain open.
 
 **Acceptance** Report the top 10 for each handout query Q1–Q5 and explain at least one ranking change caused by time or place.
 
