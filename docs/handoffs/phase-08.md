@@ -113,3 +113,87 @@ For 08-B handle time/place-only candidates including Q5, omitted or unresolved
 signals, partial dates and missing article fields. BM25 and shifted cosine have
 different scales. Choose fusion and decay parameters on separate training queries,
 then freeze before evaluation. No fusion, time or place scoring implemented here.
+
+## 2026-12-14 — 08-B implemented, pending review
+
+Phase 08-A accepted. Branch phase-08 at f6bba2bbdbdaf85290587765c483ab318377b0fd.
+Codex extended src/search.py (156 lines total, +110 net), notebook 08, Phase 08
+tracking and tests/test_decay.py plus tests/integration/test_decay_search.py.
+No new dependencies. Production index read only.
+
+### Independent signals
+
+- `date_interval(expression)` converts one resolved record to inclusive Python
+  dates. Day uses the same endpoints, month and year use calendar boundaries,
+  and range uses both stored endpoints. Reject a reversed interval.
+- `temporal_search(es, query, limit=10, *, sigma_days=7, index="reuters21578")`
+  returns id, title, score and publication date. The built-in Painless
+  decayNumericGauss uses epoch days, interval midpoint and half-span offset.
+  Distance is zero throughout the interval, including late on the final day.
+  Outside, distance is days to the nearer endpoint. Nested temporal_expressions
+  are optional future evidence about events. Keep them separate from publication
+  date and use a nested query to preserve each expression's precision and bounds.
+- `spatial_search(es, query, limit=10, *, sigma_km=500, index="reuters21578")`
+  returns those keys plus geopoint, geopoint_source and distance_km. Native
+  function_score gauss replaces the base score. The geo sort reports great-circle
+  km on a sphere, not an ellipsoid. A country representative point can differ
+  significantly from both article locations and polygon centroids.
+- Both use the 08-A processed dictionary. Omission returns [] without a request.
+  Supplied unresolved or multiple candidates raise ValueError. Do not silently
+  select one. Preserve Phase 04 estimates as supplied. Sigma must be finite and
+  positive. Exists queries exclude missing document fields before scoring.
+  Sort by descending score then ascending keyword ID. Equal scores can produce
+  large ties. Distances can underflow to score zero at very large separations.
+- Gaussian score exp(-0.5 × (distance / sigma)²) is in [0,1]. Elasticsearch
+  scale is the distance beyond offset at which the score equals decay. Setting
+  decay to exp(-0.5) makes scale equal sigma, with score about 0.60653 at one sigma.
+
+### Production observations
+
+All seven notebook code cells executed in the project kernel. Two illustrative
+SVG plots and results saved. IPython history was read-only, with no effect on cell
+execution. Single wall times include requests and result formatting inside the
+search functions, excluding query processing. Top-ten IDs in order:
+
+```text
+Q1
+temporal_search 21.94 ms 1 10 100 101 102 103 104 105 106 107
+spatial_search 16.85 ms 14655 1591 2290 3292 4226 4832 8110 8192 10828 12280
+Q2
+temporal_search 21.98 ms 10000 10001 10002 10003 10004 10005 10006 10007 10008 10009
+spatial_search 15.29 ms 10735 16096 16180 17204 20034 21482 2966 10704 11838 13325
+Q3
+temporal_search omitted
+spatial_search 12.37 ms 10259 10261 10265 10269 10270 10271 10273 10274 10275 10278
+Q4
+temporal_search 24.76 ms 11773 11774 11775 11776 11777 11778 11779 11780 11781 11782
+spatial_search omitted
+Q5
+temporal_search 19.74 ms 18371 18372 18373 18374 18375 18376 18377 18378 18379 18380
+spatial_search 11.55 ms 10005 10009 10013 10016 10043 10048 1008 10091 10122 10123
+```
+
+All active temporal top tens scored 1. Q1 spatial covered 0–211.990 km
+(scores 1–0.9140410), Q2 115.865–116.475 km (0.9735077–0.9732320).
+Q3 and Q5 spatial matches were at zero displayed km with score 1.
+Q5's first temporal hit 18371 was published June 15. Its first London hit
+10005 was published March 26. These are independent lists, not an intersection.
+See notebook 08 for all dates, distances, titles and scores.
+
+### Verification and next review
+
+A disposable four-point fixture plus a missing-field record tested exact matches,
+decreasing scores, interval edges, configurable sigmas and null exclusion.
+The production Q5 test checked deterministic repeats. Final focused run passed
+92 tests with three warnings in 11.42 s. Ruff passed.
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+.\.venv\Scripts\python.exe -m ruff check src tests notebooks/08_search_ranking.ipynb
+.\.venv\Scripts\python.exe -m pytest -q tests/test_decay.py tests/integration/test_decay_search.py tests/test_search.py tests/integration/test_text_retrieval.py tests/test_temporal.py tests/test_geographic.py tests/test_geocoding.py --tb=short --disable-warnings
+```
+
+For 08-C plan candidate coverage for textless queries and large ties. Avoid
+restricting fusion to intersections of these top tens. Decide how missing evidence,
+approximate dates and coarse points contribute. Reserve separate training queries
+for calibration. No fusion, tuning or manual relevance judgments in this phase.
