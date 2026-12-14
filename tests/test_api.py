@@ -1,0 +1,27 @@
+from unittest.mock import MagicMock
+
+from fastapi.testclient import TestClient
+
+from src import api
+
+
+def test_client_lifecycle_and_errors(monkeypatch):
+    factory = MagicMock()
+    monkeypatch.setattr(api, "Elasticsearch", factory)
+    es = factory.return_value.__enter__.return_value
+    es.search.side_effect = ConnectionError("private backend message")
+    with TestClient(api.app) as client:
+        assert client.get("/api/autocomplete").status_code == 422
+        assert client.get("/api/search", params={"time": "x" * 121}).status_code == 422
+        for url in [
+            "/api/autocomplete?q=oil",
+            "/api/analytics/geo",
+            "/api/analytics/timeline",
+        ]:
+            response = client.get(url)
+            assert response.status_code == 503
+            assert "private" not in response.json()["detail"]
+        assert es.search.call_count == 3
+        factory.assert_called_once()
+        factory.return_value.__exit__.assert_not_called()
+    factory.return_value.__exit__.assert_called_once()

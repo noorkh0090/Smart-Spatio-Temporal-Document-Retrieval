@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reuters Archive</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F5F3ED;color:#30372F;font:16px/1.5 system-ui,sans-serif}
+header{border-top:5px solid #566B50;border-bottom:1px solid #D8DDD3;background:white}
+main,.wrap{width:min(1100px,92%);margin:auto}
+.wrap,.line,nav,.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.wrap,.line{justify-content:space-between}
+.wrap{padding:20px 0 0}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.18}
+h1{font-size:35px;letter-spacing:-1px}
+h2{font-size:26px}
+h3{font-size:20px}
+.brand{padding-bottom:20px}
+small,.hint,summary,.meta{color:#566B50;font-size:14px}
+button,select,input{font:inherit;color:inherit;background:white;border:1px solid #D8DDD3;border-radius:5px;padding:10px 14px;max-width:100%}
+button,select,summary{cursor:pointer}
+button:hover,li:hover,li.active{background:#eff2eb}
+:focus-visible{outline:2px solid #566B50;outline-offset:2px}
+nav{align-self:stretch;gap:10px}
+nav button{border:0;border-radius:0;border-bottom:3px solid transparent}
+nav [aria-current=true]{border-color:#566B50;font-weight:650;color:#566B50}
+section{margin:30px 0 60px}
+.card,article{background:white;border:1px solid #D8DDD3;border-radius:8px;padding:22px;margin:14px 0}
+.fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:18px;margin:18px 0}
+label{position:relative;font-weight:600;font-size:14px}
+input{width:100%;font-size:16px;font-weight:400;margin-top:6px}
+select{font-size:14px}
+.primary{background:#566B50;color:white;border-color:#566B50;min-width:108px}
+.primary:hover{background:#41533c}
+ul{position:absolute;z-index:2;top:100%;left:0;right:0;background:white;border:1px solid #D8DDD3;max-height:310px;overflow:auto;list-style:none;padding:0;margin:3px 0}
+li{padding:9px;cursor:pointer;border-bottom:1px solid #D8DDD3;font-size:13px}
+.status{margin:22px 0 12px;font-weight:600}
+.error{color:#973c21}
+article{display:flex;gap:16px;overflow-wrap:anywhere}
+article div{flex:1;min-width:0}
+.rank{color:#566B50;font:bold 20px Georgia}
+.meta{margin:6px 0 12px}
+details{border-top:1px solid #D8DDD3;padding-top:10px;margin-top:14px}
+summary{font-weight:600}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{text-align:right;border-bottom:1px solid #D8DDD3;padding:8px}
+td:first-child,th:first-child{text-align:left}
+th{color:#566B50}
+svg{display:block;width:100%;margin:14px 0}
+.pair{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;align-items:start}
+.card{min-width:0}
+h3+p,h2+p{margin-top:8px}
+@media(max-width:800px){
+.fields,.pair{grid-template-columns:1fr}
+.wrap{display:block}
+nav{justify-content:space-between;gap:0}
+nav button{padding:12px 8px}
+.card,article{padding:14px}
+td,th{padding:6px 3px;font-size:13px}
+article{gap:9px}
+#plot{overflow:auto}
+#plot svg{min-width:680px}
+}
+</style>
+<header><div class="wrap">
+<div class="brand"><h1>Reuters Archive</h1><small>Spatio-Temporal Document Retrieval</small></div>
+<nav><button aria-current="true">Search</button><button>Geography</button><button>Timeline</button></nav>
+</div></header>
+<main>
+<section id="search">
+<form class="card">
+<div class="line"><h2>Search the archive</h2>
+<select aria-label="Example queries" id="examples">
+<option>Choose an example</option><option>Q1 · Cocoa harvest in Brazil</option>
+<option>Q2 · OPEC and oil prices</option><option>Q3 · Interest rates in Tokyo</option>
+<option>Q4 · Grain exports</option><option>Q5 · London on 15 June</option>
+</select></div>
+<div class="fields"></div>
+<div class="actions"><button class="primary">Search</button><button type="reset">Clear</button>
+<span class="hint">Use any combination of fields.</span></div>
+</form>
+<p class="status" role="status">Choose an example or enter a topic, time or place.</p>
+<div id="articles"></div>
+</section>
+<section id="geo" hidden>
+<div class="line"><h2>Geography</h2><button id="refresh">Refresh</button></div>
+<p class="status" role="status"></p>
+<div id="places"></div>
+</section>
+<section id="timeline" hidden>
+<form class="card">
+<div class="line"><h2>Daily publications</h2><button type="button" id="gulf">Crude oil near Persian Gulf</button></div>
+<p class="hint">Every supplied filter must match. Search uses soft ranking scores. Here, text matches either term, dates are inclusive and locations use country membership or a 500 km radius.</p>
+<div class="fields"></div>
+<div class="actions"><button class="primary">Apply filters</button><button type="reset">Reset filters</button></div>
+</form>
+<p class="status" role="status"></p>
+<div id="plot"></div>
+</section>
+</main>
+<template id="inputs">
+<label>Search topic<input name="text" placeholder="e.g. cocoa harvest" maxlength="512" autocomplete="off"></label>
+<label>Time expression<input name="time" placeholder="e.g. February 1987" maxlength="120"></label>
+<label>Geographic location<input name="place" placeholder="e.g. Brazil" maxlength="120"></label>
+</template>
+<script>
+const $ = selector => document.querySelector(selector)
+const search = $('#search form'), timeline = $('#timeline form')
+for (const field of document.querySelectorAll('.fields')) field.append($('#inputs').content.cloneNode(true))
+function add(parent, tag, text='') {
+  const child = document.createElement(tag)
+  child.textContent = text
+  parent.append(child)
+  return child
+}
+function fill(form, values) {
+  Array.from(form.querySelectorAll('input')).forEach((input,i) => input.value=values[i])
+}
+async function get(url, signal) {
+  const response = await fetch('/api/'+url, {signal})
+  if (!response.ok) {
+    const body = await response.json().catch(()=>({}))
+    throw Error(typeof body.detail==='string' ? body.detail : 'Request failed. Check the filters or try again.')
+  }
+  return response.json()
+}
+const examples = [
+  ['','',''], ['cocoa harvest','February 1987','Brazil'],
+  ['oil prices OPEC','last week of March 1987','Persian Gulf'],
+  ['interest rates','','Tokyo'], ['grain exports','April 1987',''],
+  ['','15 June 1987','London']
+]
+const topic = search.elements.text
+const list = add(topic.parentNode,'ul')
+list.hidden = true
+let timer, pending, active
+function hide() {
+  clearTimeout(timer)
+  pending?.abort()
+  list.hidden = true
+  list.replaceChildren()
+  active = -1
+}
+function choose(item) {
+  topic.value = item.textContent
+  hide()
+}
+topic.oninput = () => {
+  hide()
+  const q = topic.value.trim()
+  if (q.length<3) return
+  timer = setTimeout(async () => {
+    pending = new AbortController()
+    const signal = pending.signal
+    try {
+      const rows = await get('autocomplete?'+new URLSearchParams({q}), signal)
+      if (signal.aborted) return
+      for (const row of rows) {
+        const item = add(list,'li',row.title)
+        item.onmousedown = e => e.preventDefault()
+        item.onclick = () => choose(item)
+      }
+      list.hidden = !rows.length
+    } catch (e) {
+      if (!signal.aborted) $('#search .status').textContent='Suggestions unavailable. Try submitting your search.'
+    }
+  },250)
+}
+topic.onblur = hide
+topic.onkeydown = e => {
+  if (list.hidden) return
+  const n = list.children.length
+  if (e.key==='Escape') hide()
+  if (e.key==='Enter' && active>=0) {
+    e.preventDefault()
+    choose(list.children[active])
+  }
+  if (['ArrowDown','ArrowUp'].includes(e.key)) {
+    e.preventDefault()
+    active = (active+(e.key==='ArrowDown'?1:active<0?0:-1)+n)%n
+    Array.from(list.children).forEach((li,i)=>li.classList.toggle('active',i===active))
+    list.children[active].scrollIntoView({block:'nearest'})
+  }
+}
+$('#examples').onchange = e => fill(search, examples[e.target.selectedIndex])
+search.oninput = e => {if (e.target.tagName==='INPUT') $('#examples').selectedIndex=0}
+function articles(box, rows) {
+  rows.forEach((row,i)=>{
+    const card = add(box,'article')
+    add(card,'span',String(i+1).padStart(2,'0')).className='rank'
+    const body = add(card,'div')
+    add(body,'h3',row.title || 'Untitled article')
+    const point = row.geopoint
+    const location = point ? point.lat.toFixed(3)+', '+point.lon.toFixed(3) : 'Location unavailable'
+    add(body,'p',[row.date?.slice(0,10)||'Date unavailable',location,'Reuters '+row.id].join('  ·  ')).className='meta'
+    const text = row.content || 'No excerpt available.'
+    add(body,'p',text.slice(0,340)+(text.length>340?'…':''))
+    const details = add(body,'details')
+    add(details,'summary','Ranking score '+row.score.toFixed(4)+' · View breakdown')
+    add(details,'p',Object.entries(row.scores).map(([k,v])=>k+' '+v.toFixed(4)).join('  ·  '))
+  })
+  return rows.length ? rows.length+' ranked articles' : 'No results. Try another topic, time or place.'
+}
+function svg(parent, width, height) {
+  const root = document.createElementNS('http://www.w3.org/2000/svg','svg')
+  root.setAttribute('viewBox','0 0 '+width+' '+height)
+  parent.append(root)
+  return (name,attrs,text='')=>{
+    const el = document.createElementNS(root.namespaceURI,name)
+    for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value)
+    el.textContent=text
+    root.append(el)
+    return el
+  }
+}
+function table(parent, headings, rows) {
+  const grid = add(parent,'table')
+  for (const [i,row] of [headings,...rows].entries()) {
+    const tr = add(grid,'tr')
+    for (const value of row) add(tr,i?'td':'th',value)
+  }
+}
+function geography(box,[data,rings]) {
+  const pair=add(box,'div')
+  pair.className='pair'
+  const names=add(pair,'div'), map=add(pair,'div')
+  names.className=map.className='card'
+  add(names,'h3','Most mentioned names')
+  add(names,'p','Repeated mentions count separately. Each article counts once per name.').className='hint'
+  const markers=[]
+  const draw=svg(map,720,360)
+  for (const ring of rings) draw('polygon',{points:ring.map(([x,y])=>[360+x*2,180-y*2].join(',')).join(' '),fill:'#D8DDD3',stroke:'white'})
+  data.places.forEach(({location,name},i)=>{
+    if (!location) return
+    const x=360+2*location.lon, y=180-2*location.lat
+    const group=markers.find(m=>Math.hypot(m.x-x,m.y-y)<23)
+    if (group) group.ids.push(i+1)
+    else markers.push({x,y,ids:[i+1]})
+    draw('circle',{cx:x,cy:y,r:4,fill:'#30372F'})
+  })
+  for (const {x,y,ids} of markers) {
+    const label=ids.join('/')
+    draw('rect',{x:x-6*label.length-6,y:y-26,width:12*label.length+12,height:22,rx:5,fill:'#566B50'})
+    draw('text',{x,y:y-9,'text-anchor':'middle',fill:'white','font-size':17},label)
+  }
+  table(names,['Place','Mentions','Articles'],data.places.map((r,i)=>[(i+1)+'. '+r.name+(r.location?'':' (unmapped)'),r.mentions,r.articles]))
+  add(map,'p','Numbers refer to place ranks. Nearby labels are grouped. Dots show the most frequent resolved coordinates for each name.').className='hint'
+  const card=add(box,'div')
+  card.className='card'
+  add(card,'h3','Reuters PLACES comparison')
+  add(card,'p','Distinct articles for selected countries. Direct counts use country mentions. All includes resolved cities and regions. Editorial labels describe article subjects.').className='hint'
+  const codes={usa:'US',uk:'GB',japan:'JP',canada:'CA',brazil:'BR',china:'CN'}
+  table(card,['Label','Reuters','Direct','All'],Object.entries(codes).map(([label,code])=>
+    [label+' / '+code,data.labels[label]??0,data.countries[code]?.direct??0,data.countries[code]?.all??0]))
+  return data.places.length ? 'Top '+data.places.length+' extracted names across the archive' : 'No geographic references found.'
+}
+function chart(box,days) {
+  box.className='card'
+  const total=days.reduce((sum,r)=>sum+r.count,0)
+  const step=Math.max(1,Math.ceil(Math.max(...days.map(r=>r.count))/4))
+  const draw=svg(box,1020,365)
+  draw('text',{x:8,y:18},'Articles')
+  for (let i=0;i<=4;i++) {
+    const y=310-68*i
+    draw('line',{x1:60,x2:975,y1:y,y2:y,stroke:'#D8DDD3'})
+    draw('text',{x:50,y:y+5,'text-anchor':'end'},i*step)
+  }
+  days.forEach(({date,count},i)=>{
+    const x=60+910*i/(days.length-1),h=68*count/step
+    const bar=draw('rect',{x,y:310-h,width:3,height:h,fill:'#566B50'})
+    const title=document.createElementNS(bar.namespaceURI,'title')
+    title.textContent=date+' · '+count
+    bar.append(title)
+    if (i%30===0 || i===days.length-1) draw('text',{x,y:335,'text-anchor':'middle'},date.slice(5))
+  })
+  draw('text',{x:510,y:361,'text-anchor':'middle'},'Publication date · 1987 (month-day)')
+  return total.toLocaleString('en-US')+' matching articles · '+days.filter(d=>!d.count).length+' days with zero articles'
+}
+async function load(id, target, request, render) {
+  const panel=$('#'+id), status=panel.querySelector('.status'), box=$(target)
+  panel.controller?.abort()
+  const controller=new AbortController()
+  panel.controller=controller
+  status.className='status'
+  status.textContent='Loading…'
+  box.replaceChildren()
+  try {
+    const data=await request(controller.signal)
+    if (!controller.signal.aborted) status.textContent=render(box,data)
+  } catch (e) {
+    if (controller.signal.aborted) return
+    panel.controller=null
+    status.classList.add('error')
+    status.textContent=e.message
+  }
+}
+function runSearch() {
+  hide()
+  const params=new URLSearchParams(new FormData(search))
+  load('search','#articles',signal=>get('search?'+params,signal),articles)
+}
+search.onsubmit=e=>{e.preventDefault();runSearch()}
+search.onreset=()=>{
+  hide()
+  $('#search').controller?.abort()
+  $('#articles').replaceChildren()
+  $('#search .status').className='status'
+  $('#search .status').textContent='Choose an example or enter a topic, time or place.'
+}
+function runTimeline() {
+  const params=new URLSearchParams(new FormData(timeline))
+  load('timeline','#plot',signal=>get('analytics/timeline?'+params,signal),chart)
+}
+timeline.onsubmit=e=>{e.preventDefault();runTimeline()}
+timeline.onreset=()=>setTimeout(runTimeline,0)
+$('#gulf').onclick=()=>{fill(timeline,['crude oil','','Persian Gulf']);runTimeline()}
+$('#refresh').onclick=()=>load('geo','#places',signal=>Promise.all([get('analytics/geo',signal),get('outlines',signal)]),geography)
+const tabs=document.querySelectorAll('nav button')
+tabs.forEach((tab,i)=>tab.onclick=()=>{
+  tabs.forEach((button,j)=>button.setAttribute('aria-current',i===j))
+  document.querySelectorAll('section').forEach((panel,j)=>panel.hidden=i!==j)
+  if(i===1 && !$('#geo').controller) $('#refresh').click()
+  if(i===2 && !$('#timeline').controller) runTimeline()
+})
+</script>
+</html>

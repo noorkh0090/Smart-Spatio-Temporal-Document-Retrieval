@@ -2,6 +2,25 @@
 
 IR course project using Reuters-21578, Distribution 1.0.
 
+## Run Reuters Archive locally
+
+From the repository root, activate the project environment. Use the existing
+populated index, cached MiniLM weights and Natural Earth boundaries. For a first
+installation, follow the environment and indexing instructions below first.
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+docker compose up -d --wait
+python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
+```
+
+On Linux or macOS activate with `source .venv/bin/activate` instead.
+Open [Reuters Archive](http://127.0.0.1:8000/) or the
+[API documentation](http://127.0.0.1:8000/docs). Stop with Ctrl+C.
+Choose a search example and press Search. Geography shows the most mentioned
+names and country comparisons. Timeline filters the full set of dated articles.
+See the [Phase 10 handoff](docs/handoffs/phase-10.md) for examples and checks.
+
 Phases 01–09 are reviewed and accepted. See the [Phases 01–08 integration audit](docs/INTEGRATION_AUDIT.md)
 for verified versions, index checks, timings and outstanding evaluation work.
 With the existing index running, use one client for both services.

@@ -142,16 +142,16 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 ## Phase 10
 
 - [ ] 10 — REST API and User Interface
-  - [ ] Expose autocomplete, ranked search, top places and daily counts through FastAPI.
-  - [ ] Connect a simple web page or notebook to all four services.
+  - [x] Expose autocomplete, ranked search, top places and daily counts through FastAPI.
+  - [x] Connect a simple web page or notebook to all four services.
 
-**Status** Not started
+**Status** Implemented, pending review.
 
 **Acceptance** Demonstrate each Task 5 example through the client and include the results in the report.
 
-- **Implementation notes** Required under Task 5 with no separate grading allocation.
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** [Phase 10 handoff](handoffs/phase-10.md) covers FastAPI, the single-page client and live demonstration.
+- **Tests and results** 172 tests passed. Live HTTP verified all four services, Q1–Q5, 237 days and 38 crude oil matches near the Persian Gulf.
+- **Known limitations** Browser automation unavailable. Interactive and responsive layout checks remain open.
 
 ## Phase 11
 
