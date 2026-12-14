@@ -9,7 +9,7 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
   - [x] Prepare the virtual environment, dependencies and spaCy en_core_web_lg.
   - [x] Start Elasticsearch 8.15.5 locally with Docker Compose.
 
-**Status** Completed (user-confirmed)
+**Status** Accepted by the user.
 
 **Acceptance** The full environment check passes for Python, dependencies, model, 22 files and cluster health.
 
@@ -34,8 +34,8 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
 ## Phase 03
 
 - [x] 03 — Parsing and Data Cleaning (10 points)
-  - [ ] Stream one dictionary per REUTERS block across all 22 latin-1 files. Decode entities and handle malformed SGML and control characters.
-  - [ ] Map NEWID, title, body as content, ISO publication timestamp, dateline, places, topics and authors. Split bylines into first_name and last_name with null email.
+  - [x] Stream one dictionary per REUTERS block across all 22 latin-1 files. Decode entities and handle malformed SGML and control characters.
+  - [x] Map NEWID, title, body as content, ISO publication timestamp, dateline, places, topics and authors. Split bylines into first_name and last_name with null email.
 
 **Status** Accepted by the user.
 
@@ -75,17 +75,17 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 - **Implementation notes** See [Phase 05 handoff](handoffs/phase-05.md).
 - **Tests and results** 86 tests passed. Ten enriched articles round-tripped on Elasticsearch 8.15.5. Analyzer, nested, geo-distance and kNN checks passed.
-- **Known limitations** 06-B added short-year support. See the Phase 06 handoff for suspect extraction values.
+- **Known limitations** The strict date format was restored in Phase 06. See the Phase 06 handoff for ambiguous temporal expressions.
 
 ## Phase 06
 
-- [ ] 06 — Document Indexing (10 points)
+- [x] 06 — Document Indexing (10 points)
   - [x] 06-A — Verify reusable CPU embeddings on a bounded Reuters sample.
   - [x] Recreate only the project index. Embed title plus content and bulk load batches of 500–2,000 using NEWID as _id.
   - [x] Record geopoint_source in priority order of dateline city, most frequent body place, first PLACES country centroid, then empty.
   - [x] Use publication dates. If a date is absent, document any approximation from the median normalized temporal expressions.
 
-**Status** 06-A accepted. Phase 06 implemented, pending review.
+**Status** Accepted through 06-B, including the temporal integrity correction.
 
 **Acceptance** Repeated rebuilds log failures and print a verified final count of 21,578. Test each fallback.
 
