@@ -4,6 +4,10 @@ geopy>=2.4,<3
 pyworldatlas==0.13.1
 psutil>=5.9
 numpy>=1.26
+pycountry>=24.6
+shapely>=2
+pyproj>=3.6
+more-itertools>=10
 dateparser>=1.2,<2
 spacy>=3.7,<4
 sentence-transformers>=3,<6

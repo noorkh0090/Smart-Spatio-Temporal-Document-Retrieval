@@ -55,7 +55,40 @@ Use `--skip-elasticsearch` only for a partial offline check.
 To stop services without deleting indexed data, run `docker compose down`.
 
 Raw source files are under `data-project-IR/`. Do not modify them. Do not commit the virtual environment, model caches or generated data.
-Index rebuild instructions will be added when the indexing pipeline is implemented.
+
+## Build the Reuters index
+
+After setup, download [Natural Earth 1:50m country boundaries](https://www.naturalearthdata.com/)
+once per workspace. The indexer checks the v5.1.2 file's SHA-256 before index creation.
+All country centroid calculations run locally. Keep the file in the ignored cache.
+Run from the repository root with Elasticsearch 8.15.5 running.
+
+### Windows
+
+```powershell
+New-Item -ItemType Directory -Force cache
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson' -OutFile cache/ne50.geojson
+.\.venv\Scripts\python.exe -m scripts.index_documents
+```
+
+### Linux or macOS
+
+```bash
+mkdir -p cache
+curl -fL 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson' -o cache/ne50.geojson
+.venv/bin/python -m scripts.index_documents
+```
+
+The default command creates `reuters21578` and refuses to replace it. To **delete and
+recreate** that project index, append `--rebuild`. This requires the project ownership
+marker and an exact concrete index name. A failed build can leave a partial index.
+Check the exit code and reported IDs before using it. For a separate sample, append
+`--index reuters21578-sample --limit 100`. Options include `--bulk-size 500`
+(500–2000) and `--embedding-batch-size 8`. Progress prints after each bulk request.
+Full builds verify all 21,578 IDs after refresh. The integration tests require
+the same cached boundaries. [Notebook 06](notebooks/06_document_indexing.ipynb)
+writes only a disposable sample and reads production statistics.
+See the [indexing handoff](docs/handoffs/phase-06.md) for fallback rules and verification.
 
 ## Read articles from Python
 

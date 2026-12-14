@@ -47,11 +47,11 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
 
 ## Phase 04
 
-- [ ] 04 — Temporal and Geographic Extraction (20 points)
-  - [ ] Extract temporal_expressions from titles and bodies. Store surface text and ISO values or ranges relative to publication dates.
-  - [ ] Extract GPE, LOC and FAC mentions into georeferences with text, coordinates and country where resolved. Cache each distinct lookup locally and respect rate limits.
+- [x] 04 — Temporal and Geographic Extraction (20 points)
+  - [x] Extract temporal_expressions from titles and bodies. Store surface text and ISO values or ranges relative to publication dates.
+  - [x] Extract GPE, LOC and FAC mentions into georeferences with text, coordinates and country where resolved. Cache each distinct lookup locally and respect rate limits.
 
-**Status** Reviewed through 04-D. Full-corpus extraction and accuracy evaluation remain open.
+**Status** Accepted through 04-D. Corpus extraction ran during indexing. Accuracy evaluation remains open.
 
 **Acceptance** Both arrays exist for every article. Verify relative dates, week ranges,
 cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
@@ -64,34 +64,34 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 ## Phase 05
 
-- [ ] 05 — Elasticsearch Mapping and Settings (15 points)
+- [x] 05 — Elasticsearch Mapping and Settings (15 points)
   - [x] Export explicit JSON with English title, title.keyword and title.autocomplete edge n-grams (3–15).
   - [x] Analyze content with html_strip, standard tokenizer, lowercase, English stop words, minimum length 3 and Porter or kstem.
   - [x] Map nested authors, temporal_expressions and georeferences with typed names, keyword email, date values, searchable and aggregatable place names and geo_point locations. Include publication date, geopoint, dense content_vector and keyword places/topics.
 
-**Status** 05-A accepted. Phase 05 implemented, pending final review.
+**Status** Accepted through 05-B.
 
 **Acceptance** Verify field types and capture _analyze output for the handout examples, including the Bahia sentence, for the report.
 
 - **Implementation notes** See [Phase 05 handoff](handoffs/phase-05.md).
 - **Tests and results** 86 tests passed. Ten enriched articles round-tripped on Elasticsearch 8.15.5. Analyzer, nested, geo-distance and kNN checks passed.
-- **Known limitations** Disposable index only. Production rebuild remains in 06-B.
+- **Known limitations** 06-B added short-year support. See the Phase 06 handoff for suspect extraction values.
 
 ## Phase 06
 
 - [ ] 06 — Document Indexing (10 points)
   - [x] 06-A — Verify reusable CPU embeddings on a bounded Reuters sample.
-  - [ ] Recreate only the project index. Embed title plus content and bulk load batches of 500–2,000 using NEWID as _id.
-  - [ ] Record geopoint_source in priority order of dateline city, most frequent body place, first PLACES country centroid, then empty.
-  - [ ] Use publication dates. If a date is absent, document any approximation from the median normalized temporal expressions.
+  - [x] Recreate only the project index. Embed title plus content and bulk load batches of 500–2,000 using NEWID as _id.
+  - [x] Record geopoint_source in priority order of dateline city, most frequent body place, first PLACES country centroid, then empty.
+  - [x] Use publication dates. If a date is absent, document any approximation from the median normalized temporal expressions.
 
-**Status** 06-A reviewed. 06-B indexing has not started.
+**Status** 06-A accepted. Phase 06 implemented, pending review.
 
 **Acceptance** Repeated rebuilds log failures and print a verified final count of 21,578. Test each fallback.
 
-- **Implementation notes** [06-A handoff](handoffs/phase-06.md) covers MiniLM and the vector contract.
-- **Tests and results** Three tests and Ruff passed. Notebook ran on 32 articles.
-- **Known limitations** Truncation at 256 tokens. Indexing awaits accepted extraction and mapping.
+- **Implementation notes** [Phase 06 handoff](handoffs/phase-06.md) covers CPU embeddings, indexing and reproduction.
+- **Tests and results** 97 passed. Scoped Ruff passed. Disposable rebuild and notebook passed. Full run verified 21,578 distinct IDs with zero failures.
+- **Known limitations** 2,115 missing points, one missing date and one missing vector. Short years need review. Single-node replica unassigned.
 
 ## Phase 07
 

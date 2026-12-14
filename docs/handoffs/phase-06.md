@@ -72,3 +72,127 @@ with run_kernel() as k:
 '@ | .\.venv\Scripts\python.exe -
 Remove-Item Env:HF_HUB_OFFLINE
 ```
+
+## 2026-12-14 — 06-B implemented, pending review
+
+Branch phase-06, accepted base c903070818d126b132e007b4cc26ea29875f07a5.
+Codex assisted with src/indexing.py (228 lines), scripts/index_documents.py
+(17 lines), tests/test_indexing.py, tests/integration/test_index_rebuild.py,
+notebook 06, mapping, requirements, README and tracking. Existing parser,
+extraction, geocoding and embedding implementations unchanged.
+
+### Interface and policies
+
+- `country_centroid(label)` uses pycountry and aliases (UK, Turkey, UAE, Ivory Coast,
+  Burma, Zaire and Trinidad-Tobago) to look up the first PLACES country in
+  [Natural Earth 5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2).
+  Shapely computes the polygon centroid after pyproj transforms to a local Lambert
+  azimuthal equal-area projection. These are approximate modern 1:50m boundaries.
+  A centroid can fall offshore. No capital or representative-point substitution.
+  Unmatched historic states such as the USSR stay unresolved.
+- `select_geopoint(article)` tries the dateline prefix before the first comma with
+  contextual offline resolution, accepting only resolved cities. Then count resolved
+  body coordinates, combining identical points and breaking ties by first occurrence.
+  Then try the first PLACES centroid. Return (point, source) or (None, "none").
+  Never include these fallbacks in georeference evaluation.
+- `prepare_document(article, vector)` copies the enriched dictionary. It preserves
+  the parser timestamp, including the uncertain 15370 date. Only a missing date
+  permits median estimation, using resolved, non-approximate day values at midnight.
+  Even counts use the midpoint. Exclude ranges, partial dates and unknowns.
+  Log the ID, inputs and estimate. No estimates occurred. ID 17192 had an empty
+  temporal array and retained null. Omit a missing vector (12793).
+- `index_articles(es, index="reuters21578", *, rebuild=False, limit=None,
+  bulk_size=500, embedding_batch_size=8)` returns counters after refresh,
+  count and ID verification. more-itertools bounds each input batch.
+  Only an exact project name carrying the project mapping metadata can be rebuilt.
+  Explicit rebuild deletes that index before processing. Failures can leave a
+  partial index. Review stderr for IDs and errors. CLI exceptions exit nonzero.
+
+### Elasticsearch 8.15.5 results
+
+The first disposable 100-record test failed on ID 27. The existing extractor
+returned year "1" for "1986 year". Appending ||y to temporal_expressions.value
+accepts unpadded years without changing _source or disabling strict validation.
+The second disposable run verified 100/100 in 14.66 s. Both test indices removed.
+A post-build scan found 417 short values in 281 articles. Treat these as suspect
+for temporal retrieval and review upstream before interpreting them.
+
+CPU run, default batches 500/8, 1,368.53 s (22 min 49 s), 15.77 articles/s.
+Parsed and indexed 21,578, failed zero. Independent scan verified every _id
+against id and the set 1–21578. 21,577 vectors and 21,577 publication dates.
+19,463 points (16,174 dateline_city, 1,271 body, 2,018 country_centroid),
+2,115 none. Coverage does not measure accuracy. Primary store 210,483,010 bytes
+at inspection. Observed Python peak working set 1,522,020,352 bytes near 19,500
+documents. Single-node yellow health with active primary and one unassigned replica.
+
+Strict schema retains all parser fields and both nested arrays. The indexer adds
+mapping _meta.project=reuters21578 for ownership. Phase 07 can use title.autocomplete
+and title.keyword. Phase 08 should use the same normalized 384-d MiniLM query vectors
+and handle missing content_vector, date and geopoint. Phase 09 should aggregate
+nested georeferences.text with parent counts and use publication date for the
+histogram. Account for nulls and distinguish article points from extracted mentions.
+
+### Reproduction
+
+Follow README setup and boundary download before testing. With cached models,
+the initial full run used the first Windows command below. The second command is
+an alternative that replaces an existing owned index. Production was built once.
+Repeatability was tested on a disposable index (27 records then 2).
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.index_documents
+.\.venv\Scripts\python.exe -m scripts.index_documents --index reuters21578 --rebuild --bulk-size 500 --embedding-batch-size 8
+```
+
+```bash
+.venv/bin/python -m scripts.index_documents
+.venv/bin/python -m scripts.index_documents --index reuters21578 --rebuild --bulk-size 500 --embedding-batch-size 8
+```
+
+Initial pytest collection hit duplicate test filenames. Renamed the new integration
+file. Final suite passed 97 tests with 6 warnings in 50.85 s. Ruff and pip check
+passed. All four notebook code cells executed via the project kernel. The notebook
+created and removed a 30-record sample and only read the production index.
+No disposable project indices remained.
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+.\.venv\Scripts\python.exe -m pytest -q --tb=short --disable-warnings
+.\.venv\Scripts\python.exe -m ruff check src tests scripts/index_documents.py notebooks/06_document_indexing.ipynb
+.\.venv\Scripts\python.exe -m pip check
+@'
+import json,pathlib
+from jupyter_client.manager import run_kernel
+nb=json.loads(pathlib.Path("notebooks/06_document_indexing.ipynb").read_text("utf8"))
+with run_kernel() as k:
+    for c in nb["cells"]:
+        if c["cell_type"]=="code":
+            r=k.execute_interactive("".join(c["source"]),timeout=150)
+            assert r["content"]["status"]=="ok"
+'@ | .\.venv\Scripts\python.exe -
+@'
+from elasticsearch import Elasticsearch
+from elasticsearch.helpers import scan
+from collections import Counter
+es=Elasticsearch("http://127.0.0.1:9200", request_timeout=120)
+index="reuters21578"
+ids=set()
+sources=Counter()
+short_years=[]
+for hit in scan(es,index=index,query={"_source":["id","geopoint_source","temporal_expressions.value"]}):
+    d=hit["_source"]
+    assert hit["_id"]==d["id"]
+    ids.add(d["id"])
+    sources[d["geopoint_source"]]+=1
+    for t in d.get("temporal_expressions",[]):
+        if t.get("value") and len(t["value"]) < 4:
+            short_years.append(d["id"])
+print("Unique",len(ids),"mismatches",len(ids^{str(i) for i in range(1,21579)}),sources)
+print("Short year values",len(short_years),"articles",len(set(short_years)))
+for key in ["1","12793","15370","17192"]:
+    d=es.get(index=index,id=key)["_source"]
+    print(key,d["date"],d["geopoint_source"],len(d.get("content_vector",[])))
+    if key=="17192":print(d["temporal_expressions"])
+print(es.cat.indices(index=index,bytes="b",h="health,index,pri.store.size"))
+'@ | .\.venv\Scripts\python.exe -
+```
