@@ -27,7 +27,14 @@ nav button{border:0;border-radius:0;border-bottom:3px solid transparent}
 nav [aria-current=true]{border-color:#566B50;font-weight:650;color:#566B50}
 section{margin:30px 0 60px}
 .card,article{background:white;border:1px solid #D8DDD3;border-radius:8px;padding:22px;margin:14px 0}
-.fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:18px;margin:18px 0}
+.fields{display:grid;grid-template-columns:1fr minmax(320px,1.2fr) 1fr;gap:18px;margin:18px 0;align-items:start}
+.date-mode,.date-parts:not([hidden]){display:flex;gap:6px;align-items:center}
+.date-mode{justify-content:space-between;font-size:14px;font-weight:600}
+.date-mode select{padding:0 4px;color:#566B50;font-size:14px;font-weight:400}
+.date-parts{margin-top:6px}
+.date-parts select{flex:1;min-width:0;padding:11px 6px}
+.date-parts select:first-child{flex:1.35}
+.date-parts select:disabled{background:#F5F3ED}
 label{position:relative;font-weight:600;font-size:14px}
 input{width:100%;font-size:16px;font-weight:400;margin-top:6px}
 select{font-size:14px}
@@ -101,7 +108,20 @@ article{gap:9px}
 </main>
 <template id="inputs">
 <label>Search topic<input name="text" placeholder="e.g. cocoa harvest" maxlength="512" autocomplete="off"></label>
-<label>Time expression<input name="time" placeholder="e.g. February 1987" maxlength="120"></label>
+<div class="date-field">
+  <div class="date-mode">Time · 1987
+    <select aria-label="Time input mode" class="mode">
+      <option value="date">Select date</option><option value="custom">Custom expression</option>
+    </select>
+  </div>
+  <div class="date-parts">
+    <select aria-label="Month in 1987" class="month">
+      <option value="">No time filter</option><option value="1987">All months</option>
+    </select>
+    <select aria-label="Day" class="day" disabled><option value="">All days</option></select>
+  </div>
+  <input hidden aria-label="Time expression" name="time" placeholder="e.g. last week of March 1987" maxlength="120">
+</div>
 <label>Geographic location<input name="place" placeholder="e.g. Brazil" maxlength="120"></label>
 </template>
 <script>
@@ -114,8 +134,49 @@ function add(parent, tag, text='') {
   parent.append(child)
   return child
 }
-function fill(form, values) {
-  Array.from(form.querySelectorAll('input')).forEach((input,i) => input.value=values[i])
+const months = ['February','March','April','May','June','July','August','September','October']
+function setupDate(form) {
+  const mode = form.querySelector('.mode'), month = form.querySelector('.month')
+  const day = form.querySelector('.day'), custom = form.elements.time
+  for (const name of months) month.add(new Option(name, name))
+  function updateDays() {
+    const m = months.indexOf(month.value) + 2
+    day.length = 1
+    day.disabled = m < 2
+    if (day.disabled) return
+    const last = m === 10 ? 20 : new Date(1987, m, 0).getDate()
+    for (let d = m === 2 ? 26 : 1; d <= last; d++) day.add(new Option(d, d))
+  }
+  function updateMode() {
+    custom.hidden = mode.value !== 'custom'
+    day.parentNode.hidden = !custom.hidden
+  }
+  month.onchange = updateDays
+  mode.onchange = updateMode
+  form.addEventListener('reset', () => setDate(''))
+  form.addEventListener('formdata', e => {
+    if (custom.hidden) {
+      const value = day.disabled ? month.value : [day.value, month.value, '1987'].filter(Boolean).join(' ')
+      e.formData.set('time', value)
+    }
+  })
+  function setDate(expression) {
+    const match = expression.match(/^(?:(\d+) )?(\w+) 1987$/)
+    const simple = match && months.includes(match[2])
+    month.value = simple ? match[2] : ''
+    updateDays()
+    day.value = simple ? match[1] || '' : ''
+    custom.value = simple ? '' : expression
+    mode.value = custom.value ? 'custom' : 'date'
+    updateMode()
+  }
+  return setDate
+}
+const dates = new Map([[search, setupDate(search)], [timeline, setupDate(timeline)]])
+function fill(form, [text, time, place]) {
+  form.elements.text.value = text
+  dates.get(form)(time)
+  form.elements.place.value = place
 }
 async function get(url, signal) {
   const response = await fetch('/api/'+url, {signal})
@@ -184,7 +245,7 @@ topic.onkeydown = e => {
   }
 }
 $('#examples').onchange = e => fill(search, examples[e.target.selectedIndex])
-search.oninput = e => {if (e.target.tagName==='INPUT') $('#examples').selectedIndex=0}
+search.oninput = e => {if (e.target !== $('#examples')) $('#examples').selectedIndex=0}
 function articles(box, rows) {
   rows.forEach((row,i)=>{
     const card = add(box,'article')
