@@ -117,13 +117,13 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
   - [x] Compare weights and scales on separate training queries and lock settings for the demonstration.
   - [ ] Review training candidates with human judgments and confirm frozen settings before Phase 11.
 
-**Status** 08-A and 08-B accepted. Phase 08 implemented, pending review.
+**Status** Hybrid structure accepted. Country scoring correction implemented, pending review.
 
 **Acceptance** Report the top 10 for each handout query Q1–Q5 and explain at least one ranking change caused by time or place.
 
 - **Implementation notes** See the [Phase 08 handoff](handoffs/phase-08.md) for interfaces, rankings and timings.
-- **Tests and results** 29 search tests and Ruff passed. Notebook 08 compared A–D on 21,578 documents. Q2 article 8610 moved from rank 44 to 1 with time and place.
-- **Known limitations** Country points can penalize distant in-country events. Training observations have no manual grades.
+- **Tests and results** 141 tests and Ruff passed. Notebook 08 compared four training queries and reran Q1–Q5. Salvador scored 1 for Brazil.
+- **Known limitations** Generalized borders need a small tolerance with corroborating evidence. Reporting location can differ from event location. Training observations have no manual grades.
 
 ## Phase 09
 

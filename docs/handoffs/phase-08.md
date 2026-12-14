@@ -332,3 +332,157 @@ $env:HF_HUB_OFFLINE='1'
 .\.venv\Scripts\python.exe -m ruff check src tests notebooks/08_search_ranking.ipynb
 .\.venv\Scripts\python.exe -m pytest -q tests/test_search.py tests/test_decay.py tests/test_hybrid.py tests/integration/test_text_retrieval.py tests/integration/test_decay_search.py tests/integration/test_hybrid_search.py --tb=short --disable-warnings
 ```
+
+## 2026-12-14 — Country spatial correction, pending review
+
+Branch phase-08, base 460815cd3c011dfa5a7d21c5667b35efd01c0434.
+Codex updated src/search.py (332 lines), notebook 08, tests/integration/test_country_search.py
+and Phase 08 tracking. Same public signatures, production mapping, index and dependencies.
+
+### Selection and evidence
+
+A country is identified by a resolved country_representative record with an ISO
+country code. Reuse the verified Natural Earth 1:50m cache from indexing, pycountry
+and Shapely to construct oriented polygons. Elasticsearch geo_shape tests the
+article geopoint directly. Boundaries and filters are cached for 16 codes.
+Initial counts on the 21,578 documents, before excluding centroid-derived points:
+
+| Country | Point inside | Resolved nested mention | Both |
+|---|---:|---:|---:|
+| Colombia | 29 | 68 | 25 |
+| Japan | 768 | 1342 | 578 |
+| South Africa | 80 | 125 | 57 |
+| Brazil | 98 | 335 | 81 |
+
+Japan alone has 764 mentions outside the point intersection, including possible
+missing points. A mention-only rule would conflate reporting location and subject.
+Membership alone misses coastal locations. Salvador (-12.976, -38.491) lies
+about 1.92 km outside the generalized coastline. The source mentions Bahia
+with a resolved BR code. Give score 1 inside the polygon or within its 0.05°
+margin with the same nested record matching both country and resolved=true.
+The margin is a map tolerance, not a constant kilometer radius. It can cross
+borders and differs by latitude. It is not a relevance weight.
+Exclude country_centroid provenance from this bonus. No direct PLACES lookup.
+The original Gaussian fallback still uses the indexed point, which can itself
+be a centroid. Body-derived points can also represent a mention.
+
+Shared _spatial uses dis_max (maximum, no additive bonus) with the existing
+Gaussian for countries with coordinates. Cities, facilities and natural features
+use only the existing distance rule. A resolved country with a polygon but no
+coordinates uses membership alone and omits distance_km. Without a polygon,
+use a valid point or raise ValueError. Unresolved inputs still raise. Missing
+document points yield no spatial hit and zero when another signal matches.
+The distance column always refers to the query point, not the border. Large
+in-country ties sort by keyword ID. The exact full-index hybrid query and
+normalized per-signal breakdown are unchanged.
+
+### Training candidates for human review
+
+The notebook replays the same training tuples without the country marker to
+isolate the point-only baseline. Spatial top tens, before and after:
+
+```text
+(coffee production, March 1987, Colombia)
+point spatial [10100, 1212, 12689, 13007, 13184, 15198, 15329, 15357, 15687, 15725]
+current spatial [10100, 1212, 12689, 13007, 13184, 15198, 15329, 15357, 15687, 15725]
+(car exports, April 1987, Japan)
+point spatial [10204, 10696, 10697, 1079, 10807, 12366, 13692, 16567, 17245, 17274]
+current spatial [10204, 10259, 10261, 10265, 10269, 10270, 10271, 10273, 10274, 10275]
+(gold mining, June 1987, South Africa)
+point spatial [1099, 1429, 6142, 4562, 4574, 2946, 309, 10339, 10372, 10646]
+current spatial [10339, 10372, 10378, 10531, 10645, 10646, 1077, 1099, 11122, 12442]
+(bank profits, March 1987, New York)
+point spatial [1000, 10012, 10014, 10017, 10031, 10038, 10045, 10051, 10056, 10061]
+current spatial [1000, 10012, 10014, 10017, 10031, 10038, 10045, 10051, 10056, 10061]
+```
+
+Hybrid top-ten order stayed fixed for coffee, cars and banking. Coffee leader
+1212 changed spatially from 0.97412 to 1. Japan leader 10740 went from 0.99994
+to 1 despite its Mexico-related content. The New York control was unchanged.
+South African gold report 8757 (Johannesburg) moved from D rank 3 to 1,
+spatial 0.59986 to 1, final 0.66780 to 0.72783. Compare its March 24 publication
+with the requested June and Toronto report 17791 (June 1, now second). Human
+review should weigh the location and time tradeoff. No labels or metrics assigned.
+Weights and scales stayed fixed throughout. No tuning on Q1–Q5.
+
+### Handout rerun
+
+Variant D, retrieval-only wall time in parentheses. Each line gives ID, combined
+score and spatial score in rank order. A dash means omitted. Notebook 08 retains
+the other components, titles, dates, excerpts, variants and independent runs.
+
+```text
+Q1 (82.70 ms)
+  1 0.84627 1.00000
+  4470 0.71107 1.00000
+  17568 0.67184 1.00000
+  11459 0.66827 1.00000
+  1842 0.64230 1.00000
+  9919 0.62866 1.00000
+  15106 0.62733 1.00000
+  15653 0.62389 1.00000
+  2436 0.62200 1.00000
+  1582 0.61538 0.00000
+Q2 (29.28 ms)
+  8610 0.79132 0.69966
+  8672 0.79132 0.69966
+  6348 0.76523 0.69966
+  10632 0.73064 0.67558
+  5167 0.72245 0.60736
+  6996 0.71368 0.60736
+  13236 0.71206 0.67558
+  5273 0.71200 0.60736
+  6208 0.69463 0.00000
+  6177 0.68532 0.00000
+Q3 (25.39 ms)
+  322 0.85555 1.00000
+  7538 0.84005 1.00000
+  221 0.74590 1.00000
+  16074 0.74463 1.00000
+  225 0.74403 1.00000
+  17448 0.74307 1.00000
+  17883 0.73834 1.00000
+  17943 0.73054 1.00000
+  17077 0.70029 1.00000
+  8103 0.69878 1.00000
+Q4 (31.53 ms)
+  14716 0.86189 -
+  12428 0.86090 -
+  13179 0.85304 -
+  11065 0.85163 -
+  11316 0.85147 -
+  13173 0.84462 -
+  13861 0.84424 -
+  15500 0.84057 -
+  12361 0.83572 -
+  15914 0.80977 -
+Q5 (17.25 ms)
+  18395 1.00000 1.00000
+  18396 1.00000 1.00000
+  18435 0.99492 1.00000
+  18438 0.99492 1.00000
+  18446 0.99492 1.00000
+  18474 0.95613 1.00000
+  18483 0.95613 1.00000
+  18495 0.95613 1.00000
+  18497 0.95613 1.00000
+  18499 0.95613 1.00000
+```
+
+- Q1 warm D including preprocessing 123.01 ms
+- Q2 warm D including preprocessing 81.70 ms
+- Q3 warm D including preprocessing 63.81 ms
+- Q4 warm D including preprocessing 64.20 ms
+- Q5 warm D including preprocessing 46.37 ms
+
+Single measurements with warm models. Article 1 moved from spatial 0.00125 to
+1 and total 0.69646 to 0.84627. Q2–Q5 D top-ten orders match the preceding run.
+Full pytest passed 141 tests with six warnings in 46.64 s. Ruff passed. All
+11 code cells ran in the project kernel. IPython history could not be written,
+which did not affect outputs. Only disposable indices were used for test writes.
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+.\.venv\Scripts\python.exe -m ruff check src tests notebooks/08_search_ranking.ipynb
+.\.venv\Scripts\python.exe -m pytest -q --tb=short --disable-warnings
+```

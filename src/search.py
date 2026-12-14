@@ -2,9 +2,15 @@
 
 import calendar
 from datetime import date
+from functools import lru_cache
 from math import exp, isfinite
 
+import pycountry
 from elasticsearch import Elasticsearch
+from shapely.geometry import box, mapping, shape
+from shapely.ops import orient
+
+from src.indexing import _boundaries
 
 
 def _hits(es, index, query, limit, *, fields=(), origin=None, breakdown=False):
@@ -153,7 +159,7 @@ def spatial_search(
     sigma_km=500,
     index="reuters21578",
 ) -> list[dict]:
-    """Score article geopoints using Elasticsearch great-circle distance."""
+    """Use article membership for countries and great-circle decay otherwise."""
     if not query["georeference"]:
         return []
     scoring, point = _spatial(query, sigma_km)
@@ -167,8 +173,55 @@ def spatial_search(
     )
 
 
+@lru_cache(maxsize=16)
+def _country_filter(code):
+    country = pycountry.countries.get(alpha_2=code)
+    geometry = _boundaries().get(country.alpha_3) if country else None
+    if not geometry:
+        return None
+    polygon = shape(geometry)
+
+    def inside(area):
+        return {"geo_shape": {"geopoint": {"shape": mapping(orient(area))}}}
+
+    # The generalized coastline can put coastal cities just offshore.
+    nearby = polygon.buffer(0.05, quad_segs=2).intersection(box(-180, -90, 180, 90))
+    mention = {
+        "nested": {
+            "path": "georeferences",
+            "ignore_unmapped": True,
+            "query": {
+                "bool": {
+                    "filter": [
+                        {"term": {"georeferences.country": code}},
+                        {"term": {"georeferences.resolved": True}},
+                    ]
+                }
+            },
+        }
+    }
+    edge = {"bool": {"filter": [inside(nearby), mention]}}
+    return {
+        "bool": {
+            "should": [inside(polygon), edge],
+            "minimum_should_match": 1,
+            "must_not": {"term": {"geopoint_source": "country_centroid"}},
+        }
+    }
+
+
 def _spatial(query, sigma_km):
-    point = _resolved(query["georeferences"], sigma_km)["location"]
+    place = _resolved(query["georeferences"], sigma_km)
+    point = place.get("location")
+    membership = None
+    if place.get("coordinate_basis") == "country_representative" and place.get(
+        "country"
+    ):
+        boundary = _country_filter(place["country"])
+        if boundary:
+            membership = {"constant_score": {"filter": boundary}}
+            if point is None:
+                return membership, None
     if not point or not (-90 <= point["lat"] <= 90 and -180 <= point["lon"] <= 180):
         raise ValueError("Invalid query coordinates")
     scoring = {
@@ -178,7 +231,10 @@ def _spatial(query, sigma_km):
         },
         "boost_mode": "replace",
     }
-    return {"function_score": scoring}, point
+    distance = {"function_score": scoring}
+    if membership:
+        return {"dis_max": {"queries": [membership, distance]}}, point
+    return distance, point
 
 
 DEFAULT_WEIGHTS = {"lexical": 0.35, "semantic": 0.35, "temporal": 0.15, "spatial": 0.15}
