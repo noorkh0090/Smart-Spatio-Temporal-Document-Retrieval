@@ -105,6 +105,36 @@
       },
       "geopoint_source": {
         "type": "keyword"
+      },
+      "temporal_expressions": {
+        "type": "nested",
+        "properties": {
+          "text": {"type": "text"},
+          "value": {"type": "date", "format": "yyyy-MM-dd||yyyy-MM||yyyy"},
+          "range_start": {"type": "date", "format": "yyyy-MM-dd"},
+          "range_end": {"type": "date", "format": "yyyy-MM-dd"},
+          "precision": {"type": "keyword"},
+          "resolved": {"type": "boolean"},
+          "approximate": {"type": "boolean"}
+        }
+      },
+      "georeferences": {
+        "type": "nested",
+        "properties": {
+          "text": {"type": "keyword", "fields": {"search": {"type": "text"}}},
+          "label": {"type": "keyword"},
+          "location": {"type": "geo_point"},
+          "country": {"type": "keyword"},
+          "resolved": {"type": "boolean"},
+          "coordinate_basis": {"type": "keyword"},
+          "source": {"type": "keyword"}
+        }
+      },
+      "content_vector": {
+        "type": "dense_vector",
+        "dims": 384,
+        "index": true,
+        "similarity": "cosine"
       }
     }
   }

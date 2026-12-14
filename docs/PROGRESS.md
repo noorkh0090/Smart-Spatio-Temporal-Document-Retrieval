@@ -51,8 +51,7 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
   - [ ] Extract temporal_expressions from titles and bodies. Store surface text and ISO values or ranges relative to publication dates.
   - [ ] Extract GPE, LOC and FAC mentions into georeferences with text, coordinates and country where resolved. Cache each distinct lookup locally and respect rate limits.
 
-**Status** Phases 04-A through 04-D implemented and the Phase 04-D integration suite
-passes. No corpus-wide extraction or indexing has been performed.
+**Status** Reviewed through 04-D. Full-corpus extraction and accuracy evaluation remain open.
 
 **Acceptance** Both arrays exist for every article. Verify relative dates, week ranges,
 cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
@@ -60,29 +59,23 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 - **Implementation notes** See the [Phase 04 handoff](handoffs/phase-04.md) for the
   temporal and georeference schemas, normalization and disambiguation rules, cache,
   licensing, and model/data limitations.
-- **Tests and results** The full suite passes: 82 tests. Ruff and `git diff --check` pass.
-  Offline smoke on Reuters NEWID 1 resolved 5 of 16 mention records; repeats reused all
-  123 cache lookups. These are implementation observations, not accuracy measurements.
-  Phase 04-D article-level and batched extraction tests pass.
-- **Known limitations** GeoNames coverage is incomplete; country coordinates are capital
-  points, and some regions, `LOC` mentions and facilities remain unresolved offline.
-  spaCy can return duplicate or overly broad mentions. No indexing or full-corpus
-  extraction was performed.
+- **Tests and results** First 100 articles offline, 163/259 temporal and 145/173 geographic records resolved. Warm cache hit all 110 lookups. These measure coverage only.
+- **Known limitations** Representative country points, ambiguous mentions and incomplete place coverage. See the Phase 05 handoff for updated provider details.
 
 ## Phase 05
 
 - [ ] 05 — Elasticsearch Mapping and Settings (15 points)
   - [x] Export explicit JSON with English title, title.keyword and title.autocomplete edge n-grams (3–15).
   - [x] Analyze content with html_strip, standard tokenizer, lowercase, English stop words, minimum length 3 and Porter or kstem.
-  - [ ] Map nested authors, temporal_expressions and georeferences with typed names, keyword email, date values, searchable and aggregatable place names and geo_point locations. Include publication date, geopoint, dense content_vector and keyword places/topics.
+  - [x] Map nested authors, temporal_expressions and georeferences with typed names, keyword email, date values, searchable and aggregatable place names and geo_point locations. Include publication date, geopoint, dense content_vector and keyword places/topics.
 
-**Status** 05-A implemented, pending review. 05-B deferred.
+**Status** 05-A accepted. Phase 05 implemented, pending final review.
 
 **Acceptance** Verify field types and capture _analyze output for the handout examples, including the Bahia sentence, for the report.
 
 - **Implementation notes** See [Phase 05 handoff](handoffs/phase-05.md).
-- **Tests and results** Elasticsearch 8.15.5 accepted six articles. Bahia tokens matched. Integration test and Ruff passed.
-- **Known limitations** Awaiting extraction schemas and vector dimensions.
+- **Tests and results** 86 tests passed. Ten enriched articles round-tripped on Elasticsearch 8.15.5. Analyzer, nested, geo-distance and kNN checks passed.
+- **Known limitations** Disposable index only. Production rebuild remains in 06-B.
 
 ## Phase 06
 
@@ -92,7 +85,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
   - [ ] Record geopoint_source in priority order of dateline city, most frequent body place, first PLACES country centroid, then empty.
   - [ ] Use publication dates. If a date is absent, document any approximation from the median normalized temporal expressions.
 
-**Status** 06-A implemented, pending review. 06-B indexing has not started.
+**Status** 06-A reviewed. 06-B indexing has not started.
 
 **Acceptance** Repeated rebuilds log failures and print a verified final count of 21,578. Test each fallback.
 

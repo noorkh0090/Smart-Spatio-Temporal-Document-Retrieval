@@ -77,49 +77,24 @@ extractors can be called for article fields or query strings. Geographic mention
 resolved against the bundled offline GeoNames subset:
 
 ```python
-from src.geographic import extract_georeferences
-from src.geocoding import geocode_mentions
 from src.parser import iter_articles
-from src.temporal import extract_temporal_expressions
+from src.extraction import extract_article_entities
 
-article = next(iter_articles("data-project-IR"))
-temporal_expressions = (
-    extract_temporal_expressions(article["title"], article["date"])
-    + extract_temporal_expressions(article["content"], article["date"])
-)
-geographic_mentions = (
-    extract_georeferences(article["title"])
-    + extract_georeferences(article["content"])
-)
-georeferences = geocode_mentions(
-    geographic_mentions,
-    title=article["title"],
-    content=article["content"],
-    dateline=article["dateline"],
-)
+article = extract_article_entities(next(iter_articles("data-project-IR")))
+print(article["temporal_expressions"], article["georeferences"])
 ```
 
-Temporal results preserve precision, unresolved values, approximations and inclusive range
-bounds. Each georeference has `text`, `label`, `location` (`{"lat": float, "lon": float}`
-or `null`), `country` (ISO 3166-1 alpha-2 or `null`), `resolved`, and `coordinate_basis`.
-The basis is `city`, `country_capital`, or `nominatim`; country coordinates are capital
-points, not country centroids. Ambiguous or unsupported places keep a null location and
-`resolved: false`.
+Temporal results retain partial dates, precision and inclusive ranges. Geographic
+mentions retain source (title/content/query), nullable country, location and
+coordinate basis. Country points are representative. See the Phase 05 handoff.
 
-The offline resolver uses GeoNamesCache's bundled countries and cities with population
-5,000 or more. It does not send network requests. Candidate results, including valid empty
-results, are cached in SQLite at `cache/geocoding.sqlite3` (ignored by Git); remove that
-file to clear the cache. Coverage is incomplete: some regions, `LOC` mentions, and
-facilities are not resolvable offline.
-
-An explicitly called `geocode_mention_online()` can look up one place with public
-Nominatim, including facilities where available. Do not use it to process Reuters articles
-in bulk. The public service requires at most one request per second, an identifying
-User-Agent, caching, and OpenStreetMap attribution; its data is ODbL. See the [Nominatim
-usage policy](https://operations.osmfoundation.org/policies/nominatim/) and
-[OpenStreetMap copyright and attribution](https://www.openstreetmap.org/copyright).
-GeoNamesCache is MIT-licensed; its bundled GeoNames data is CC-BY and GeoNames should be
-credited ([GeoNames terms](https://www.geonames.org/export/)).
+Install requirements and the spaCy English large model using the setup instructions.
+PyWorldAtlas 0.13.1 builds its bundled GeoNames places database on first use in
+`cache/pyworldatlas/` (allow 20 MB plus temporary space). No optional packs or
+online geocoder are required. Candidate results are cached in `cache/geocoding.sqlite3`.
+Credit [GeoNames](https://www.geonames.org/) (CC BY 4.0) and
+[PyWorldAtlas](https://github.com/jcari-dev/pyworldatlas) (MIT code).
+See the installed THIRD_PARTY_NOTICES.md for other data licenses.
 
 The demonstration notebook is [notebooks/02_entity_extraction.ipynb](notebooks/02_entity_extraction.ipynb).
 To run it interactively, install Jupyter and ipykernel in the project environment
@@ -147,10 +122,10 @@ Keep exports under the ignored `data/` directory.
 Two source warnings are expected. NEWID 15370 retains a timestamp marked as guesswork,
 and 17192 has an invalid hour and a null date. Source tag counts precede UNPROC recovery.
 
-## Phase 05-A mapping demo
+## Phase 05 final mapping demo
 
 The integration suite now requires local Elasticsearch 8.15.5. Run `docker compose up -d --wait`
 and `python -m pytest -q tests/integration/test_mapping.py` in the project environment.
 Open `notebooks/04_mapping_analyzers.ipynb` in a Jupyter kernel with the project
 client installed or use the [PowerShell demo](docs/handoffs/phase-05.md).
-Both use disposable indices. The strict base mapping is incomplete until Phase 05-B.
+Both use disposable indices. The strict mapping includes nested dates and places and a 384-dimensional cosine vector. The enriched demo needs the NLP model and cached MiniLM weights or access to download them.
