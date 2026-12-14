@@ -16,12 +16,13 @@ def test_client_lifecycle_and_errors(monkeypatch):
         for url in [
             "/api/autocomplete?q=oil",
             "/api/analytics/geo",
+            "/api/analytics/locations",
             "/api/analytics/timeline",
         ]:
             response = client.get(url)
             assert response.status_code == 503
             assert "private" not in response.json()["detail"]
-        assert es.search.call_count == 3
+        assert es.search.call_count == 4
         factory.assert_called_once()
         factory.return_value.__exit__.assert_not_called()
     factory.return_value.__exit__.assert_called_once()

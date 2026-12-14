@@ -39,8 +39,14 @@ def test_archive_http():
             if first:
                 assert rows[0]["id"] == first
             for r in rows:
+                assert isinstance(r["excerpt"], str) and len(r["excerpt"]) <= 200
+                assert "content" not in r
                 assert "content_vector" not in r and "embedding" not in r
                 assert r["scores"] and 0 <= r["score"] <= 1
+            if first == "1":
+                assert rows[0]["excerpt"].startswith(
+                    "Showers continued throughout the week"
+                )
         assert client.get("/api/search").json() == []
         for route in ["/api/search", "/api/analytics/timeline"]:
             for field in ["time", "place"]:
@@ -48,11 +54,18 @@ def test_archive_http():
                 assert response.status_code == 422 and response.json()["detail"]
         geo = client.get("/api/analytics/geo").json()
         assert len(geo["places"]) == 10 and geo["labels"]["usa"] == 12541
-        rows = client.get("/api/analytics/locations").json()
+        response = client.get("/api/analytics/locations")
+        assert response.status_code == 200
+        rows = response.json()
         locations = {r["name"]: r for r in rows}
         assert len(locations) == len(rows) == 4298
         assert sum(r["mentions"] for r in rows) == 47556
-        assert locations["Tokyo"]["mentions"] == 576
+        assert locations["Tokyo"] == {
+            "name": "Tokyo",
+            "mentions": 576,
+            "articles": 384,
+            "average": 1.5,
+        }
         assert locations["TOKYO"]["mentions"] == 71
         for row in rows:
             assert 0 < row["articles"] <= row["mentions"]
@@ -72,4 +85,6 @@ def test_archive_http():
         ]:
             days = client.get("/api/analytics/timeline", params=params).json()
             assert len(days) == 237 and sum(d["count"] for d in days) == total
+            if not params:
+                assert sum(d["count"] == 0 for d in days) == 179
             assert days[0]["date"] == "1987-02-26" and days[-1]["date"] == "1987-10-20"
