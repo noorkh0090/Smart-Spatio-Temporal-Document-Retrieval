@@ -6,6 +6,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Literal, TypedDict
 
 from dateparser import DateDataParser
+from spacy.tokens import Doc
 
 from src.nlp import get_nlp
 
@@ -146,6 +147,16 @@ def _dateparser(reference: date | None) -> DateDataParser:
     )
 
 
+def _two_digit_year(year: int, reference: date | None) -> int:
+    if reference is None:
+        return 2000 + year if year <= 68 else 1900 + year
+    century = reference.year // 100 * 100
+    return min(
+        (century - 100 + year, century + year, century + 100 + year),
+        key=lambda candidate: (abs(candidate - reference.year), candidate),
+    )
+
+
 def _normalize_single(
     text: str, parser: DateDataParser, reference: date | None
 ) -> TemporalExpression | None:
@@ -172,7 +183,7 @@ def _normalize_single(
     parsed = data.date_obj.date()
     if numeric and len(numeric["year"]) == 2:
         short_year = int(numeric["year"])
-        year = 2000 + short_year if short_year <= 68 else 1900 + short_year
+        year = _two_digit_year(short_year, reference)
         try:
             parsed = parsed.replace(year=year)
         except ValueError:
@@ -239,24 +250,16 @@ def _normalize(
     return _normalize_single(text, parser, reference)
 
 
-def extract_temporal_expressions(
-    text: str, reference_date: date | datetime | str | None = None
+def extract_temporal_expressions_from_doc(
+    document: Doc, reference_date: date | datetime | str | None = None
 ) -> list[TemporalExpression]:
-    """Extract date mentions, preserving their source text and date precision.
-
-    ``reference_date`` may be a ``date``, ``datetime``, ISO string, or ``None``.
-    Single values use an ISO day, month, or year in ``value``. Inclusive ranges
-    have a null ``value`` and ISO ``range_start``/``range_end``. Results also
-    include ``precision``, ``resolved``, and ``approximate``.
-    """
-    if not isinstance(text, str):
-        raise TypeError("text must be a string")
+    """Extract date mentions from a pre-processed spaCy Doc."""
+    text = document.text
     if not text.strip():
         return []
 
     reference = _reference_date(reference_date)
     parser = _dateparser(reference)
-    document = get_nlp()(text)
     candidates: dict[tuple[int, int], str] = {}
     for pattern in (
         WEEK_ENDED,
@@ -293,3 +296,20 @@ def extract_temporal_expressions(
             results.append(result)
             seen.add(key)
     return results
+
+
+def extract_temporal_expressions(
+    text: str, reference_date: date | datetime | str | None = None
+) -> list[TemporalExpression]:
+    """Extract date mentions, preserving their source text and date precision.
+
+    ``reference_date`` may be a ``date``, ``datetime``, ISO string, or ``None``.
+    Single values use an ISO day, month, or year in ``value``. Inclusive ranges
+    have a null ``value`` and ISO ``range_start``/``range_end``. Results also
+    include ``precision``, ``resolved``, and ``approximate``.
+    """
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+    if not text.strip():
+        return []
+    return extract_temporal_expressions_from_doc(get_nlp()(text), reference_date)

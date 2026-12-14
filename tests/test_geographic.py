@@ -25,3 +25,16 @@ def test_empty_text_and_bad_input():
     assert extract_georeferences("") == []
     with pytest.raises(TypeError, match="text must be a string"):
         extract_georeferences(None)
+
+
+def test_repeated_mentions_are_preserved():
+    assert extract_georeferences("Brazil and Brazil.") == [
+        {"text": "Brazil", "label": "GPE"},
+        {"text": "Brazil", "label": "GPE"},
+    ]
+
+
+def test_trailing_month_abbreviation_is_removed_from_noisy_span():
+    assert extract_georeferences("Prices used New York Dec for Oct/Dec.") == [
+        {"text": "New York", "label": "GPE"}
+    ]

@@ -255,3 +255,244 @@ are covered by the final passing suite.
   ambiguity handling, preserve mention provenance, and integrate temporal/geographic
   outputs on parsed article titles and content. Do not use Reuters PLACES labels as
   geographic extractor predictions.
+
+## 2026-12-13 — Phase 04-C geocoding and cache
+
+**Status:** Phase 04-C is implemented on branch `phase-04`, based directly on
+`origin/main` commit `6881981d5945c2004ff61f03331a404a68b9559d`. The worktree remains
+uncommitted. Phase 04-D article-level extraction integration is not implemented. No
+Phase 05 branch, mapping, indexing code, parser, or raw Reuters file was changed.
+
+### Libraries and selected approach
+
+- Added `geonamescache>=3.0.2,<4` to `requirements.txt`; version 3.0.2 was installed in
+  the project environment. It provides bundled GeoNames country and city records plus US
+  state names, so normal corpus lookups work offline without provider limits or network
+  variability. The city subset uses the library's 5,000-person population threshold.
+- Built one lazy in-memory normalized name index from the bundled data and cache candidate
+  lists in SQLite. A library-native `search_cities` comparison took about 1.16–1.22 seconds
+  per query in the local trial and made the focused geocoding tests take about 77 seconds;
+  the shared index keeps lookup fast without an external search service.
+- Kept existing `geopy` as an explicit, optional single-mention Nominatim path to support
+  user-requested facilities when available. It uses a descriptive User-Agent, one request
+  at a time with a 1.1-second minimum delay, no retries, logs provider failures, and does
+  not cache transient failures. The offline resolver never falls through to Nominatim.
+- GeoNamesCache software is MIT-licensed; its bundled GeoNames data is CC-BY. Attribute
+  GeoNames when using its data ([GeoNames terms](https://www.geonames.org/export/)).
+  Nominatim's public service policy requires no more than one request per second, an
+  identifying User-Agent, attribution and caching, and discourages bulk geocoding.
+  OpenStreetMap data is ODbL and requires attribution
+  ([Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/),
+  [OSM copyright](https://www.openstreetmap.org/copyright)).
+- **Provider-use disclosure:** an early provider-routing error during exploratory sample
+  work caused 13 distinct place lookups to be sent sequentially to public Nominatim. The
+  calls were rate-limited; they were not a full-corpus run. The routing was corrected.
+  The final Reuters smoke and notebook use only the offline resolver and made zero online
+  geocoder requests. Do not use the online function as a corpus-processing fallback.
+
+### Public interfaces and output contract
+
+```python
+extract_georeferences(text: str) -> list[GeographicMention]
+
+geocode_mentions(
+    mentions: Sequence[GeographicMention],
+    *,
+    title: str = "",
+    content: str = "",
+    dateline: str = "",
+    cache_path: str | Path | None = None,
+) -> list[Georeference]
+
+geocode_mention_online(
+    mention: GeographicMention,
+    *,
+    title: str = "",
+    content: str = "",
+    dateline: str = "",
+    nearby_mentions: Sequence[GeographicMention] = (),
+    cache_path: str | Path | None = None,
+) -> Georeference
+```
+
+`extract_georeferences` returns spaCy `GPE`, `LOC`, and `FAC` surface mentions and preserves
+repetitions. It removes the trailing month token from the demonstrated noisy span
+“New York Dec”. `geocode_mentions` is the reusable offline API for document text or query
+text. Online lookup is opt-in and limited by its API to one requested mention per call.
+
+The final JSON-serializable georeference schema is:
+
+```json
+{
+  "text": "London",
+  "label": "GPE",
+  "location": {"lat": 51.5074, "lon": -0.1278},
+  "country": "GB",
+  "resolved": true,
+  "coordinate_basis": "city"
+}
+```
+
+`location` is null when coordinates are not reliable. `country` is an ISO 3166-1 alpha-2
+code or null. `coordinate_basis` is `city`, `country_capital`, `nominatim`, or null; the
+extra field distinguishes a city point from a country represented by its capital. Country
+coordinates are capital coordinates, not country centroids. Unresolved records retain the
+original `text` and `label`, `resolved: false`, and null location/basis. Reuters PLACES
+labels are never used as prediction context.
+
+### Candidate lookup, cache, and disambiguation
+
+- The default persistent cache is `cache/geocoding.sqlite3`, covered by the existing
+  `.gitignore`; remove this file to reset it. SQLite stores JSON candidate lists using
+  `(provider/version, normalized query, NER label)` as the key. It distinguishes different
+  candidates with the same normalized name. Valid empty candidate results are cached;
+  transient Nominatim errors are not. Context is not part of the key, so cached candidates
+  are reselected for each title/content/dateline. Repeated mentions retain their positions
+  in output while reusing candidate rows.
+- Context selection uses country names and country evidence from uniquely identified
+  nearby geographic mentions in title, content and dateline. A nearby “state” or “country”
+  phrase can constrain entity type. No arbitrary first candidate is selected when multiple
+  candidates remain. Other article mentions can clarify a place, but no large manually
+  maintained place dictionary or Reuters label is used.
+- Unit examples: “Salvador, Brazil” resolves to the Salvador city in BR; “El Salvador”
+  resolves to SV. Bare “Georgia” remains ambiguous. “Georgia, United States, Atlanta”
+  identifies the US state but remains coordinate-unresolved; “Georgia, Tbilisi” selects GE
+  and its capital point. `Golden Gate Bridge` remains unresolved offline as a FAC.
+- The source subset is incomplete: cities below the population threshold, many regions,
+  some `LOC` mentions and facilities can be absent. GeoNames does not provide authoritative
+  facility coordinates here. US state records identify country context but have no
+  coordinates. Country capital points can be a poor geographic approximation for
+  localization/ranking; keep `coordinate_basis` when mapping them.
+
+### Historical years and geographic-span regression
+
+The temporal interface and seven-field schema are unchanged. For numeric dates with a
+two-digit year and a publication reference date, the year is chosen from the nearest
+century to that reference: for a 1987 article, `82` maps to 1982, `68` to 1968, and `69`
+to 1969. With no reference date, the conventional pivot remains `00`–`68` to 2000–2068
+and `69`–`99` to 1969–1999. Tests cover both policies. This avoids silently mapping
+historical Reuters dates to future centuries while keeping deterministic behavior without
+a reference date.
+
+The trailing-month cleanup is limited to a recognized month suffix after a multiword
+geographic span. Regression coverage confirms repeated mentions are preserved. It is not
+a general-purpose NER correction model; broad or duplicate model output remains possible.
+
+### Reuters smoke and notebook
+
+The deterministic offline smoke parsed NEWID 1 (`BAHIA COCOA REVIEW`, dateline
+`SALVADOR, Feb 26`) with 16 geographic mention records:
+
+- Resolved: `U.S.` twice, `Uruguay` twice, and `Argentina` once.
+- Unresolved: `Bahia` three times and `New York` eight times. The latter had US country
+  evidence but no single reliable point among candidates.
+- First run: 5 SQLite misses, 118 hits, 5 distinct cached mention rows, 7.111 seconds.
+  Repeat: 123 hits, 0 misses, 0.023 seconds. Both serialized result lists were identical.
+  Online geocoder requests: 0. These timings are machine-specific smoke observations.
+
+Created `notebooks/02_entity_extraction.ipynb` with 5 code cells demonstrating parsed
+NEWID 1, temporal extraction, geographic NER, offline geocoding, Salvador/El Salvador and
+Georgia context, unresolved facilities, and cache reuse. All 5 code cells executed in
+order with the project's Python interpreter, and the Salvador BR/ES cached-candidate
+example returned the expected different countries. A Jupyter kernel execution was not
+available in this environment: `jupyter nbconvert --version` failed because
+`jupyter_core` was missing, and the project environment lacks `nbclient`/`nbformat`.
+The code cells were executed directly from notebook JSON; no notebook outputs are saved.
+The notebook declares the Python 3 `.venv` kernel. Optional interactive setup is documented
+in README; no Jupyter packages were added to project requirements.
+
+### Files, dependencies, and verification
+
+- Added `src/geocoding.py` (486 lines), `tests/test_geocoding.py` (247 lines), and
+  `notebooks/02_entity_extraction.ipynb` (175 JSON lines).
+- Updated `src/geographic.py` (39 lines) and its tests (40 lines), plus
+  `src/temporal.py` (305 lines) and its tests (195 lines) for demonstrated span/year
+  findings. Added GeoNamesCache to `requirements.txt`.
+- Updated README setup/use and only the Phase 04 section of `docs/PROGRESS.md`.
+
+Commands and actual results:
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/ruff check src tests
+git diff --check
+```
+
+Full pytest: **67 passed** in 37.59 seconds. Ruff and whitespace checks passed. Pytest and
+the notebook interpreter run emitted the environment's PyTorch “Can't initialize NVML”
+warning. Pylance diagnostics for `src/geocoding.py` and `tests/test_geocoding.py` were
+empty. No test used a real online service; Nominatim behavior is mocked.
+
+### Future Elasticsearch mapping requirements
+
+Map `georeferences` as `nested`, with `text` searchable (optionally with a keyword
+subfield), `label` keyword, `location` as Elasticsearch `geo_point`, `country` keyword,
+`resolved` boolean, and `coordinate_basis` keyword. The emitted point object uses
+`{"lat": ..., "lon": ...}`. Preserve `coordinate_basis` so capital coordinates are not
+mistaken for city coordinates. Keep `temporal_expressions` nested with `text`, `value`,
+inclusive `range_start`/`range_end`, `precision`, `resolved`, and `approximate`; choose and
+test a date mapping that preserves `YYYY`, `YYYY-MM`, and `YYYY-MM-DD` semantics. No
+Elasticsearch mappings or indexing were changed in Phase 04-C.
+
+### Reviewer input and next phase
+
+Please confirm that (1) capital-point coordinates for country mentions are acceptable when
+explicitly labeled, (2) the optional user-invoked Nominatim function should remain in the
+public API despite its policy limits, and (3) the GeoNames 5,000-population cutoff is
+adequate for the course demonstration. Phase 04-D should integrate the existing extractors
+with parsed article title/content and publication date, attach the two arrays without
+changing the parser contract, and test a small deterministic article sample. Do not start
+corpus-wide extraction, mappings, or indexing without its separate authorization.
+
+## 2026-12-13 — Phase 04-D article-level extraction integration
+
+**Status:** Implemented and verified. This completes article-level integration for the
+existing temporal and geographic extractors. It does not start corpus-wide extraction,
+Elasticsearch mapping/indexing, or future search phases.
+
+### Files
+
+- Added `src/extraction.py` with `extract_article_entities` and
+  `extract_articles_entities`.
+- Added `tests/test_extraction.py` covering the enriched schema, provenance, no mutation,
+  uncertain/missing dates, empty article types, shared spaCy processing and batching.
+- Updated the Phase 04 resolver to reject short ordinary-word false matches and preserve
+  the required Georgia/Tbilisi disambiguation.
+
+### Article contract
+
+`extract_article_entities(article, cache_path=None)` returns a deep-copied enriched
+dictionary. Parser keys and values remain unchanged, and the result adds
+`temporal_expressions` and `georeferences`.
+
+Title and content are parsed through the shared lazy spaCy model. Temporal expressions
+include publication-date normalization, and geographic records include `source`
+(`title` or `content`). Batched extraction uses `nlp.pipe` with bounded chunks.
+
+Reuters `places` labels are never used as extractor context or predictions. Missing
+publication dates log a warning and incomplete relative dates remain unresolved. NEWID
+15370 uses its uncertain source date for normalization and marks dependent results
+approximate.
+
+### Validation
+
+```bash
+source .venv/bin/activate
+python -m pytest -q
+ruff check src tests
+git diff --check
+python -m scripts.parse_dataset --limit 5
+```
+
+Actual results:
+
+- Full pytest: **82 passed**, with only the environment's PyTorch NVML warning.
+- Ruff and `git diff --check`: passed.
+- Parser smoke: 5 unique articles, 5 valid records and no validation errors.
+
+### Limitations
+
+- This is a deterministic integration sample, not corpus-wide extraction or an accuracy
+  evaluation.
+- SpaCy can emit duplicate or overly broad mentions. PyWorldAtlas coverage remains
+  incomplete for low-population places, some regions and facilities.

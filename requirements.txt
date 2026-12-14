@@ -1,6 +1,7 @@
 beautifulsoup4>=4.12,<5
 elasticsearch>=8.15,<9
 geopy>=2.4,<3
+pyworldatlas>=0.13.1,<1
 dateparser>=1.2,<2
 spacy>=3.7,<4
 sentence-transformers>=3,<6
@@ -8,3 +9,4 @@ fastapi>=0.115,<1
 uvicorn>=0.30,<1
 pytest>=8.3,<9
 ruff>=0.7,<1
+ipykernel>=6,<8

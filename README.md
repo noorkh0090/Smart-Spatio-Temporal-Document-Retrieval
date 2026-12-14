@@ -57,10 +57,12 @@ See the [Phase 03 handoff](docs/handoffs/phase-03.md) for field types, missing d
 ## Extract temporal and geographic mentions
 
 The project setup installs spaCy, `dateparser`, and the `en_core_web_lg` model. The same
-extractors can be called for article fields or query strings:
+extractors can be called for article fields or query strings. Geographic mentions can be
+resolved against the bundled offline GeoNames subset:
 
 ```python
 from src.geographic import extract_georeferences
+from src.geocoding import geocode_mentions
 from src.parser import iter_articles
 from src.temporal import extract_temporal_expressions
 
@@ -73,11 +75,39 @@ geographic_mentions = (
     extract_georeferences(article["title"])
     + extract_georeferences(article["content"])
 )
+georeferences = geocode_mentions(
+    geographic_mentions,
+    title=article["title"],
+    content=article["content"],
+    dateline=article["dateline"],
+)
 ```
 
 Temporal results preserve precision, unresolved values, approximations and inclusive range
-bounds. Geographic results contain mention text and spaCy's `GPE`, `LOC` or `FAC` label;
-coordinates and place disambiguation are handled in a later phase.
+bounds. Each georeference has `text`, `label`, `location` (`{"lat": float, "lon": float}`
+or `null`), `country` (ISO 3166-1 alpha-2 or `null`), `resolved`, and `coordinate_basis`.
+The basis is `city`, `country_capital`, or `nominatim`; country coordinates are capital
+points, not country centroids. Ambiguous or unsupported places keep a null location and
+`resolved: false`.
+
+The offline resolver uses GeoNamesCache's bundled countries and cities with population
+5,000 or more. It does not send network requests. Candidate results, including valid empty
+results, are cached in SQLite at `cache/geocoding.sqlite3` (ignored by Git); remove that
+file to clear the cache. Coverage is incomplete: some regions, `LOC` mentions, and
+facilities are not resolvable offline.
+
+An explicitly called `geocode_mention_online()` can look up one place with public
+Nominatim, including facilities where available. Do not use it to process Reuters articles
+in bulk. The public service requires at most one request per second, an identifying
+User-Agent, caching, and OpenStreetMap attribution; its data is ODbL. See the [Nominatim
+usage policy](https://operations.osmfoundation.org/policies/nominatim/) and
+[OpenStreetMap copyright and attribution](https://www.openstreetmap.org/copyright).
+GeoNamesCache is MIT-licensed; its bundled GeoNames data is CC-BY and GeoNames should be
+credited ([GeoNames terms](https://www.geonames.org/export/)).
+
+The demonstration notebook is [notebooks/02_entity_extraction.ipynb](notebooks/02_entity_extraction.ipynb).
+To run it interactively, install Jupyter and ipykernel in the project environment
+(`python -m pip install jupyter ipykernel`) and select that environment's Python 3 kernel.
 
 ## Validate and export Reuters
 

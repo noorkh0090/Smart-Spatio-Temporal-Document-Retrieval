@@ -96,7 +96,7 @@ def test_last_week_of_month_without_year_needs_reference_date():
         ("5/14/82", "1982-05-14"),
         ("14/5/82", "1982-05-14"),
         ("5/14/00", "2000-05-14"),
-        ("5/14/68", "2068-05-14"),
+        ("5/14/68", "1968-05-14"),
         ("5/14/69", "1969-05-14"),
     ],
 )
@@ -110,6 +110,11 @@ def test_ambiguous_numeric_month_and_day_stays_unresolved():
     (item,) = extract("5/6/82")
     assert item["resolved"] is False
     assert item["value"] is None
+
+
+def test_two_digit_year_without_reference_uses_documented_pivot():
+    assert extract_temporal_expressions("5/14/68")[0]["value"] == "2068-05-14"
+    assert extract_temporal_expressions("5/14/69")[0]["value"] == "1969-05-14"
 
 
 def test_modal_may_is_not_extracted_as_a_month():
