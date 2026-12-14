@@ -110,17 +110,20 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 ## Phase 08
 
 - [ ] 08 — Search and Ranking (15 points)
-  - [ ] Accept optional text, time and place components. Reuse Phase 04 for date ranges and coordinates.
-  - [ ] Combine title-boosted BM25 over title and content, cosine similarity and Gaussian decay on publication date and geopoint. Account for geographic skew.
-  - [ ] Tune weights and scales on separate training queries and freeze them.
+  - [x] Accept optional text, time and place components. Reuse Phase 04 for date ranges and coordinates.
+  - [x] Compare separate BM25 and cosine rankings for Q1–Q4 and verify Q5 skips text retrieval.
+  - [x] Verify independent Gaussian scores on inclusive publication intervals and great-circle distances, including textless Q5.
+  - [x] Combine BM25, cosine and Gaussian time and place scores. Inspect country-point bias.
+  - [x] Compare weights and scales on separate training queries and lock settings for the demonstration.
+  - [ ] Review training candidates with human judgments and confirm frozen settings before Phase 11.
 
-**Status** Not started
+**Status** Hybrid structure accepted. Country scoring correction implemented, pending review.
 
 **Acceptance** Report the top 10 for each handout query Q1–Q5 and explain at least one ranking change caused by time or place.
 
-- **Implementation notes** —
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** See the [Phase 08 handoff](handoffs/phase-08.md) for interfaces, rankings and timings.
+- **Tests and results** 141 tests and Ruff passed. Notebook 08 compared four training queries and reran Q1–Q5. Salvador scored 1 for Brazil.
+- **Known limitations** Generalized borders need a small tolerance with corroborating evidence. Reporting location can differ from event location. Training observations have no manual grades.
 
 ## Phase 09
 
