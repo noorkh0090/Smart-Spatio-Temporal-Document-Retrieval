@@ -128,16 +128,16 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 ## Phase 09
 
 - [ ] 09 — Analytics (5 points)
-  - [ ] Use nested terms on georeferences.text for the top 10 places with distinct article counts. Map them and compare with Reuters PLACES counts.
-  - [ ] Plot a daily date_histogram with calendar_interval 1d from 26 February to 20 October 1987. Accept an optional query tuple.
+  - [x] Use nested terms on georeferences.text for the top 10 places with distinct article counts. Map them and compare with Reuters PLACES counts.
+  - [x] Plot a daily date_histogram with calendar_interval 1d from 26 February to 20 October 1987. Accept an optional query tuple.
 
-**Status** Not started
+**Status** Implemented, pending review.
 
 **Acceptance** Verify the map, label comparison and daily totals. Demonstrate unfiltered coverage and crude oil near the Persian Gulf.
 
-- **Implementation notes** —
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** [Phase 09 handoff](handoffs/phase-09.md) covers aggregation semantics and notebook 09.
+- **Tests and results** 170 tests passed. All six code cells ran. 21,577 dated articles across 237 buckets. Crude oil near the Persian Gulf matched 38 articles within 500 km.
+- **Known limitations** Modal points can hide ambiguity. Labels and extracted mentions have different meanings. One missing publication date.
 
 ## Phase 10
 
