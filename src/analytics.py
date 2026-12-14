@@ -75,6 +75,24 @@ def top_georeferences(es, limit=10, *, index="reuters21578"):
     return {"places": rows, "mention_error": result["doc_count_error_upper_bound"]}
 
 
+def location_counts(es, *, index="reuters21578"):
+    """Count all exact spellings, including mentions without coordinates."""
+    names = _terms("georeferences.text", 10_000, articles=ARTICLES)
+    refs = {"nested": {"path": "georeferences"}, "aggs": {"names": names}}
+    result = _aggregate(es, index, {"refs": refs})["refs"]["names"]
+    if result["sum_other_doc_count"] or result["doc_count_error_upper_bound"]:
+        raise RuntimeError("Incomplete location counts")
+    return [
+        {
+            "name": b["key"],
+            "mentions": b["doc_count"],
+            "articles": b["articles"]["doc_count"],
+            "average": b["doc_count"] / b["articles"]["doc_count"],
+        }
+        for b in result["buckets"]
+    ]
+
+
 def country_counts(es, *, index="reuters21578"):
     """Compare distinct article counts by raw Reuters label and resolved ISO code."""
     direct = {

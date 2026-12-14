@@ -94,6 +94,16 @@ article{gap:9px}
 <div class="line"><h2>Geography</h2><button id="refresh">Refresh</button></div>
 <p class="status" role="status"></p>
 <div id="places"></div>
+<div class="card" id="explorer">
+  <h3>Explore a Location</h3>
+  <p class="hint">Each spelling is counted separately. Repeated mentions in one article count as one matching article.</p>
+  <label>Location
+    <input type="search" list="location-names" placeholder="Search countries, cities and other places" autocomplete="off" disabled>
+  </label>
+  <datalist id="location-names"></datalist>
+  <p class="hint" role="status"></p>
+  <div class="line" aria-live="polite"></div>
+</div>
 </section>
 <section id="timeline" hidden>
 <form class="card">
@@ -377,6 +387,47 @@ timeline.onsubmit=e=>{e.preventDefault();runTimeline()}
 timeline.onreset=()=>setTimeout(runTimeline,0)
 $('#gulf').onclick=()=>{fill(timeline,['crude oil','','Persian Gulf']);runTimeline()}
 $('#refresh').onclick=()=>load('geo','#places',signal=>Promise.all([get('analytics/geo',signal),get('outlines',signal)]),geography)
+const locationInput = $('#explorer input')
+const locationHint = $('#explorer [role="status"]')
+const locationStats = $('#explorer .line')
+let locations = new Map()
+function showLocation() {
+  locationStats.replaceChildren()
+  const row = locations.get(locationInput.value)
+  locationHint.textContent = row ? '' : locationInput.value ?
+    'Select an exact name from the suggestions.' : 'Choose from '+locations.size.toLocaleString('en-US')+' extracted names.'
+  if (!row) return
+  for (const [label,value] of [
+    ['Total mentions', row.mentions.toLocaleString('en-US')],
+    ['Distinct articles', row.articles.toLocaleString('en-US')],
+    ['Average mentions per matching article', row.average.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})]
+  ]) {
+    const metric = add(locationStats,'div')
+    add(metric,'small',label)
+    add(metric,'h2',value)
+  }
+}
+locationInput.oninput = showLocation
+$('#refresh').addEventListener('click', async () => {
+  const signal = $('#geo').controller.signal
+  locationInput.disabled = true
+  locationStats.replaceChildren()
+  locationHint.textContent = 'Loading locations…'
+  try {
+    const rows = await get('analytics/locations',signal)
+    if (signal.aborted) return
+    locations = new Map(rows.map(row=>[row.name,row]))
+    $('#location-names').replaceChildren(...rows.map(row=>new Option(row.name,row.name)))
+    if (!rows.length) {
+      locationHint.textContent = 'No extracted names available.'
+      return
+    }
+    locationInput.disabled = false
+    showLocation()
+  } catch (e) {
+    if (!signal.aborted) locationHint.textContent = e.message+' Use Refresh to retry.'
+  }
+})
 const tabs=document.querySelectorAll('nav button')
 tabs.forEach((tab,i)=>tab.onclick=()=>{
   tabs.forEach((button,j)=>button.setAttribute('aria-current',i===j))

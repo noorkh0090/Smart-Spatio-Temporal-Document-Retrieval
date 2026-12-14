@@ -11,7 +11,12 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from shapely.geometry import shape
 
-from src.analytics import country_counts, daily_histogram, top_georeferences
+from src.analytics import (
+    country_counts,
+    daily_histogram,
+    location_counts,
+    top_georeferences,
+)
 from src.autocomplete import autocomplete
 from src.indexing import _boundaries
 from src.query_processing import process_query
@@ -72,6 +77,11 @@ def search(
 def geography(request: Request):
     es = request.app.state.es
     return {**top_georeferences(es), **country_counts(es)}
+
+
+@app.get("/api/analytics/locations")
+def locations(request: Request):
+    return location_counts(request.app.state.es)
 
 
 @app.get("/api/analytics/timeline")

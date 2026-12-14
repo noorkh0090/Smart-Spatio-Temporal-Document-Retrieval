@@ -48,6 +48,19 @@ def test_archive_http():
                 assert response.status_code == 422 and response.json()["detail"]
         geo = client.get("/api/analytics/geo").json()
         assert len(geo["places"]) == 10 and geo["labels"]["usa"] == 12541
+        rows = client.get("/api/analytics/locations").json()
+        locations = {r["name"]: r for r in rows}
+        assert len(locations) == len(rows) == 4298
+        assert sum(r["mentions"] for r in rows) == 47556
+        assert locations["Tokyo"]["mentions"] == 576
+        assert locations["TOKYO"]["mentions"] == 71
+        for row in rows:
+            assert 0 < row["articles"] <= row["mentions"]
+            assert row["average"] == row["mentions"] / row["articles"]
+        for place in geo["places"]:
+            row = locations[place["name"]]
+            assert row["articles"] == place["articles"]
+            assert row["mentions"] == place["mentions"]
         assert all(
             -90 <= r["location"]["lat"] <= 90 and -180 <= r["location"]["lon"] <= 180
             for r in geo["places"]
