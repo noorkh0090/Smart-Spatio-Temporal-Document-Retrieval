@@ -110,17 +110,18 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 ## Phase 08
 
 - [ ] 08 — Search and Ranking (15 points)
-  - [ ] Accept optional text, time and place components. Reuse Phase 04 for date ranges and coordinates.
+  - [x] Accept optional text, time and place components. Reuse Phase 04 for date ranges and coordinates.
+  - [x] Compare separate BM25 and cosine rankings for Q1–Q4 and verify Q5 skips text retrieval.
   - [ ] Combine title-boosted BM25 over title and content, cosine similarity and Gaussian decay on publication date and geopoint. Account for geographic skew.
   - [ ] Tune weights and scales on separate training queries and freeze them.
 
-**Status** Not started
+**Status** 08-A implemented, pending review. 08-B not started.
 
 **Acceptance** Report the top 10 for each handout query Q1–Q5 and explain at least one ranking change caused by time or place.
 
-- **Implementation notes** —
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** See the [Phase 08 handoff](handoffs/phase-08.md) for interfaces, rankings and timings.
+- **Tests and results** 82 focused tests passed. Ruff passed. Notebook 08 ran against the existing 21,578-document index.
+- **Known limitations** Text only. Q5 needs time and place retrieval in 08-B. No tuning on evaluation queries.
 
 ## Phase 09
 
