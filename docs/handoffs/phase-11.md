@@ -260,3 +260,100 @@ Local kernel transport and optional progress widget warnings were nonfatal.
 Production UUID, sequence numbers, checkpoints and write counters matched
 before and after. No reindex. The broader suite includes held-out examples
 and was outside this calibration run.
+
+## 11-D · Retrieval evaluation infrastructure
+
+On phase-11 at d72361b, all 29 expected training pairs were present and
+zero had complete grades. No profile means, approval or freeze exist.
+Held-out retrieval has not run. The judgments CSV contains only the header.
+Phase 11-A and 11-B files and all earlier notebook 11 cells and outputs are
+unchanged. Codex assisted with query design, infrastructure, tests and
+documentation. No additional dependencies. Reuters-21578, Distribution 1.0
+remains restricted to research and teaching.
+
+### Retrieval protocol
+
+1. Complete Phase 11-C first. Use the training-only summary and obtain
+   explicit human approval for one reviewed profile. Record the evidence,
+   approver and decision in this handoff. The notebook never grants approval.
+   After approval, store `evaluation/ranking_freeze.json` with top-level
+   `approved` (boolean true), `approved_by` (approver name), `profile`
+   (bonus, text or wide) and `settings`. The settings object must contain
+   that profile's `weights` (lexical, semantic, temporal, spatial),
+   `sigma_days`, `sigma_km` and `reward_all` (true for all three profiles).
+   Keep the approved record under version control before evaluation. The
+   code checks the sorted training pair digest, grades and settings. The
+   team is responsible for authenticating the approval.
+2. Run only the Phase 11-D cells of [notebook 11](../../notebooks/11_retrieval_evaluation.ipynb)
+   in the project kernel with the populated local index and cached models.
+   The fixed tuples in `src/retrieval_evaluation.py` include the handout's
+   Q1–Q5 and ten additional topics across commodities, trade, finance,
+   transport and corporate news. Missing dimensions are empty strings.
+   The four training tuples are excluded. Never tune using these queries.
+3. After the gate opens, process each tuple once and call `hybrid_search`
+   at depth 20 for A (BM25), B (BM25 and semantic), C (BM25 and both
+   decays) and D (all available signals). All use the approved weights,
+   scales and all-term bonus. The ranker normalizes active weights.
+   Preserve the private local `data/retrieval_runs.json` snapshot. It stores
+   queries, settings and ordered NEWIDs by variant. Reruns reuse the snapshot
+   and reject changes to queries or settings. Keep it with the experiment
+   records. It is ignored by Git and required to reproduce the exact ranks.
+4. Share only `data/relevance_articles.txt` and
+   `evaluation/relevance_judgments.csv` with reviewers. Each query has the
+   union of its four top twenties in numeric NEWID order. The same article
+   can receive different judgments for different queries. The reader shows
+   the tuple, title, full body, date and dateline. Both files hide scores,
+   ranks and variant identities.
+5. Judge the supplied dimensions together. Use 0 for irrelevant, 1 for
+   partial relevance and 2 for full relevance. Consider publication date
+   and substantive geographic coverage. Ignore omitted dimensions. Leave
+   unfinished grades blank and record optional notes. Only a header-only
+   template is populated. Existing rows are never overwritten. Missing,
+   duplicate, stale or invalid rows stop evaluation. Rerun the report cell
+   after all judgments are complete.
+
+### Metrics
+
+Grades 1 and 2 count as binary hits. P@10 divides hits in the first ten by
+10 even for short lists. AP sums precision at each relevant rank through
+20 and divides by the number of relevant articles across that query's
+judged pool. MAP averages AP equally across queries. Relevant documents
+outside the pool remain unknown. This estimate depends on the four systems
+and cutoff and cannot establish full-corpus AP.
+
+For nDCG@10 use gain (2^grade − 1) divided by log2(rank + 1), starting at
+rank one. Ideal DCG uses the best ten pooled grades. Missing ranks earn no
+gain. No relevant documents or zero ideal gain yields zero. A missing
+judgment blocks the report. A missing ranking is an error.
+
+The per-query table reports P@10, AP and nDCG@10. Tables and bar charts
+show overall means for all 15 and the 14 comparable queries. Q5 has no text.
+A and B are inapplicable empty lists, scored zero for the all-query view.
+C and D use time and location. The comparable view removes Q5 for every
+variant to avoid penalizing missing capabilities in that comparison.
+
+### Verification
+
+From the repository root with the project environment active:
+
+```bash
+source .venv/bin/activate
+HF_HUB_OFFLINE=1 python -m pytest -q tests/test_retrieval_evaluation.py tests/test_calibration.py tests/test_hybrid.py tests/test_decay.py tests/test_geographic_evaluation.py tests/test_temporal_evaluation.py --tb=short
+python -m ruff check .
+git diff --check
+```
+
+51 tests passed in 5.56 s with one NVML warning. Ruff passed. The seven
+new tests cover the review and approval gates, snapshot reuse, mocked search
+calls, blind pooling, CSV preservation, cutoffs, zero denominators and Q5.
+A synthetic check with hits at ranks 1 and 3 and three relevant pooled
+articles expects P@10 of 0.2 and AP of (1 + 2/3) / 3. The graded example
+uses retrieved grades 1, 0, 2 against ideal grades 2, 2, 1.
+
+Executed both new cells through jupyter_client with the gate closed. A local
+TCP transport warning was nonfatal. A separate in-memory synthetic check
+verified partial review suppression and completed table and chart rendering.
+No synthetic outputs were saved in the notebook or review CSV. Live retrieval,
+held-out query resolution, production pooling, real judgments and metrics
+remain unverified pending calibration and approval. The full integration
+suite includes held-out searches and was deliberately excluded.

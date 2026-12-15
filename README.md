@@ -95,6 +95,14 @@ and [review CSV](evaluation/calibration_review.csv) with the reviewer. The
 [Phase 11 handoff](docs/handoffs/phase-11.md#training-review) explains the
 three grade columns. Rankings remain provisional until review and selection.
 
+## Held-out retrieval evaluation
+
+The Phase 11-D section of [notebook 11](notebooks/11_retrieval_evaluation.ipynb)
+runs independently in the project kernel. Retrieval waits for completed
+calibration and explicit human approval. Follow the [retrieval protocol](docs/handoffs/phase-11.md#retrieval-protocol)
+to record the freeze, prepare blind review and calculate results. Keep the
+private ranking snapshot separate from reviewer materials.
+
 ## Environment setup
 
 Prerequisites: Python 3.10+ (3.11 recommended), Docker Desktop or Docker Engine with Compose v2, and internet access for dependency and model downloads.

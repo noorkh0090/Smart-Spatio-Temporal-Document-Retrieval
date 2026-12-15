@@ -159,10 +159,10 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
   - [x] 11-A — Measure country precision, recall and F1 against PLACES on 500 randomly sampled articles.
   - [ ] 11-B — Manually annotate 50 articles and count temporal detections and correct normalizations.
   - [ ] 11-C — Review the four Phase 08 training queries and freeze weights and scales before held-out evaluation.
-  - [ ] Use 15 held-out tuples including Q1–Q5. Pool the top 20 per variant per query and manually judge each unique article from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
+  - [ ] 11-D — Use 15 held-out tuples including Q1–Q5. Pool the top 20 per variant per query and manually judge each unique article from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
   - [ ] Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
 
-**Status** 11-A reviewed and accepted. 11-B annotation workflow ready for review. Human annotations pending (0/50). 11-C pending human review (0/29 pairs). No parameter freeze or held-out evaluation.
+**Status** 11-A reviewed and accepted. 11-B annotation workflow ready for review. Human annotations pending (0/50). 11-C pending human review (0/29 pairs). 11-D infrastructure ready. No parameter freeze or held-out retrieval.
 
 **Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
 
@@ -173,6 +173,8 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 - **11-B** [Manual workflow](handoffs/phase-11.md#annotation-guide) and [CSV](../evaluation/temporal_annotations.csv). Both new notebook cells ran. Verified 50 unique NEWIDs (seed 1102), full local reading copy and pending review gate. 188 tests and repository Ruff passed. No temporal results until manual review is complete.
 
 - **11-C** [Notebook 11](../notebooks/11_retrieval_evaluation.ipynb) reproduced all 12 Phase 08 bonus, text and wide top fives. [Training review](handoffs/phase-11.md#training-review) covers 29 unique pairs. 44 targeted tests and Ruff passed. Publication month counts alone cannot determine relevance.
+
+- **11-D** [Retrieval protocol](handoffs/phase-11.md#retrieval-protocol) defines 15 fixed tuples, top-20 pooling, blind review, metrics and comparable-query reporting. Both new notebook cells ran with retrieval blocked. The [judgment template](../evaluation/relevance_judgments.csv) has only the header. 51 targeted tests and Ruff passed. Real rankings, judgments and metrics remain pending.
 
 ## Phase 12
 
