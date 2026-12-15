@@ -86,6 +86,15 @@ reviewed article without expressions and `pending` for unfinished articles.
 Keep ISO values as text. The last cell checks progress and loads predictions
 only after all 50 reviews. See the [annotation guide](docs/handoffs/phase-11.md#annotation-guide).
 
+## Training-only ranking calibration
+
+Run [notebook 11](notebooks/11_retrieval_evaluation.ipynb) in the project kernel
+with the populated index, cached MiniLM weights and Natural Earth boundaries.
+For blind review, share only the generated local `data/calibration_articles.txt`
+and [review CSV](evaluation/calibration_review.csv) with the reviewer. The
+[Phase 11 handoff](docs/handoffs/phase-11.md#training-review) explains the
+three grade columns. Rankings remain provisional until review and selection.
+
 ## Environment setup
 
 Prerequisites: Python 3.10+ (3.11 recommended), Docker Desktop or Docker Engine with Compose v2, and internet access for dependency and model downloads.

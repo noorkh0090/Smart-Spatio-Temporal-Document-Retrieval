@@ -168,3 +168,95 @@ The kernel reported a local TCP transport warning. Production stayed at
 21,578 articles, UUID cVgF219hR7C94yh3mDuKRQ, max sequence number and both
 checkpoints 21,577, 21,578 primary indexing operations and zero deletions.
 The integration suite used disposable indices for write tests.
+
+## 11-C · Ranking weight calibration
+
+Continued from cleaned phase-11 commit c086a31. Phase 11-A remains accepted
+with its saved geographic outputs. Phase 11-B has a working annotation
+workflow but all 50 rows still say pending. Its saved output agrees. Neither
+extraction result nor the temporal CSV changed. Codex assisted with the
+training replay, tests and documentation. No new dependencies. Use
+Reuters-21578, Distribution 1.0 only for research and teaching.
+
+### Prior evidence and replay
+
+Task 5b calls for choosing weights and scales on training queries and keeping
+them fixed for evaluation. Phase 08 compared OR and an all-term bonus, then
+heavier text weights and broader decay. The bonus moved April report 16760
+ahead of March report 10680. The later country correction moved Johannesburg
+report 8757 from third to first. No human grades were recorded.
+
+[Notebook 11](../../notebooks/11_retrieval_evaluation.ipynb) replays only
+the three existing bonus profiles with current country scoring. No additional
+grid or OR control was needed. It calls process_query once per tuple and
+hybrid_search with variant D, reward_all=True and limit=5 for each profile.
+All 12 ordered top fives matched the saved Phase 08 training output. No
+evaluation queries were run for tuning.
+
+| Profile | BM25 | Semantic | Time | Place | Days | km |
+|---|---:|---:|---:|---:|---:|---:|
+| bonus | 0.35 | 0.35 | 0.15 | 0.15 | 7 | 500 |
+| text | 0.40 | 0.40 | 0.10 | 0.10 | 7 | 500 |
+| wide | 0.35 | 0.35 | 0.15 | 0.15 | 14 | 1000 |
+
+Publication dates inside the requested month among each top five follow.
+The last column counts distinct review candidates across the three lists.
+
+| Training tuple | bonus | text | wide | Pairs |
+|---|---:|---:|---:|---:|
+| T1 coffee production / March 1987 / Colombia | 5 | 5 | 3 | 9 |
+| T2 car exports / April 1987 / Japan | 3 | 3 | 3 | 6 |
+| T3 gold mining / June 1987 / South Africa | 2 | 2 | 2 | 5 |
+| T4 bank profits / March 1987 / New York | 5 | 5 | 4 | 9 |
+
+**Pending human review. No freeze.** Retain bonus as the provisional
+candidate. It avoids two April 8 coffee stories returned by wide and two
+production reports on Madagascar and Indonesia returned by text. It places
+New York Citicorp report 9048 second versus fifth and third. Counterexample
+for cars at rank five: bonus returns car phone imports in Japan (13295)
+while both alternatives return Hyundai exports from Seoul (13546).
+The gold lists agree completely despite a March leader for June. Month
+counts and datelines alone cannot determine subject or event location.
+Both scales move together in wide, so individual effects are uncertain.
+
+### Training review
+
+1. Run the first two cells of notebook 11 in the project kernel. They read
+   the populated local index and regenerate ignored `data/calibration_articles.txt`
+   with the tuples, publication dates, datelines, titles and full bodies.
+   The CSV is created only if absent. Existing grades are preserved.
+2. Give reviewers just this file and `evaluation/calibration_review.csv`.
+   Both use query ID and numeric NEWID order without ranks or scores. Review
+   each pair once. Use 0 / 1 / 2 for each column independently.
+   Text means unrelated / incidental / central topic. Time means outside
+   without clear link / outside but covering the requested month / published
+   inside. Location means unrelated / indirect or reporting-only / substantive
+   coverage. Leave unfinished fields blank and note ambiguity.
+3. Run the final cells after review. Missing, duplicate or unexpected pairs
+   and malformed grades fail validation. Only complete reviews allow the
+   per-profile means over 20 positions. These means give equal weight to
+   queries and positions. Inspect individual rank changes as well.
+4. Record the human evidence and selection rationale here. Commit the
+   selected weights, both scales and bonus setting before held-out evaluation.
+   No human grades were available for this run. No selection is automatic.
+
+### Verification
+
+From the repository root with the populated service and cached models:
+
+```bash
+source .venv/bin/activate
+HF_HUB_OFFLINE=1 python -m pytest -q tests/test_calibration.py tests/test_hybrid.py tests/test_decay.py tests/test_geographic_evaluation.py tests/test_temporal_evaluation.py --tb=short
+python -m ruff check .
+git diff --check
+git diff --exit-code c086a31 -- notebooks/10_extraction_evaluation.ipynb evaluation/temporal_annotations.csv src/geographic_evaluation.py src/temporal_evaluation.py
+```
+
+All four notebook cells ran via jupyter_client. Independently compared saved
+ordered IDs to notebook 08 and checked that the 29 blank CSV keys exactly
+match their union by query. 44 tests passed in 5.02 s with one NVML warning.
+Ruff initially flagged notebook import order. Fixed and reran successfully.
+Local kernel transport and optional progress widget warnings were nonfatal.
+Production UUID, sequence numbers, checkpoints and write counters matched
+before and after. No reindex. The broader suite includes held-out examples
+and was outside this calibration run.
