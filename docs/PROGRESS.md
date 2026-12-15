@@ -141,11 +141,11 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 ## Phase 10
 
-- [ ] 10 — REST API and User Interface
+- [x] 10 — REST API and User Interface
   - [x] Expose autocomplete, ranked search, top places and daily counts through FastAPI.
   - [x] Connect a simple web page or notebook to all four services.
 
-**Status** Implemented, pending review.
+**Status** Accepted by the user.
 
 **Acceptance** Demonstrate each Task 5 example through the client and include the results in the report.
 
@@ -156,17 +156,18 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 ## Phase 11
 
 - [ ] 11 — Evaluation and Error Analysis (10 points)
-  - [ ] Measure country precision, recall and F1 against PLACES on at least 500 randomly sampled articles. Manually annotate 50 articles and count temporal detections and correct normalizations.
+  - [x] 11-A — Measure country precision, recall and F1 against PLACES on 500 randomly sampled articles.
+  - [ ] 11-B — Manually annotate 50 articles and count temporal detections and correct normalizations.
   - [ ] Use 15 held-out tuples including Q1–Q5. Pool the top 20 per variant per query and manually judge each unique article from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
   - [ ] Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
 
-**Status** Not started
+**Status** 11-A implemented, pending review. Temporal and retrieval evaluation remain open.
 
 **Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
 
-- **Implementation notes** —
-- **Tests and results** Not run
-- **Known limitations** To assess
+- **Implementation notes** [Phase 11 handoff](handoffs/phase-11.md) and [executed notebook](../notebooks/10_extraction_evaluation.ipynb). Seed 42, resolved title and body mentions only.
+- **Tests and results** 500 unique articles, TP 275, FP 120, FN 296. Precision / recall / F1 were 69.62% / 48.16% / 56.94% micro and 34.95% / 36.61% / 34.80% article macro. 21 targeted tests and repository Ruff passed. Index counters unchanged.
+- **Known limitations** PLACES captures editorial subjects. Historical labels can lack modern equivalents. Undefined article scores count as zero.
 
 ## Phase 12
 

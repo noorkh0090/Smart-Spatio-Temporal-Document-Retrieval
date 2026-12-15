@@ -21,7 +21,7 @@ Choose a search example and press Search. Geography shows the most mentioned
 names and country comparisons. Timeline filters the full set of dated articles.
 See the [Phase 10 handoff](docs/handoffs/phase-10.md) for examples and checks.
 
-Phases 01–09 are reviewed and accepted. See the [Phases 01–08 integration audit](docs/INTEGRATION_AUDIT.md)
+Phases 01–10 are reviewed and accepted. See the [Phases 01–08 integration audit](docs/INTEGRATION_AUDIT.md)
 for verified versions, index checks, timings and outstanding evaluation work.
 With the existing index running, use one client for both services.
 
@@ -67,6 +67,13 @@ Open [09_analytics.ipynb](notebooks/09_analytics.ipynb), select the project
 label comparison and daily charts. The map needs the cached Natural Earth
 boundaries described below. See the [Phase 09 handoff](docs/handoffs/phase-09.md)
 for coordinate selection and filter details.
+
+## Geographic extraction evaluation
+
+With the populated local index running, select the project `.venv` kernel in
+[notebook 10](notebooks/10_extraction_evaluation.ipynb) and run all cells.
+This read-only evaluation compares 500 sampled articles with Reuters PLACES.
+See the [Phase 11 handoff](docs/handoffs/phase-11.md) for scoring and verification.
 
 ## Environment setup
 
