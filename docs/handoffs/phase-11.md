@@ -374,3 +374,85 @@ and the March gold leader show remaining tradeoffs. Zero of 29 optional
 manual reviews were complete. This is a qualitative selection without a
 graded comparison or evidence of optimality. No held-out results informed it.
 The separate human relevance judgments for Task 6 remain mandatory.
+
+### Held-out run
+
+Commit bcaba21 recorded the user-approved freeze before the run. The 15
+unchanged tuples ran through process_query and hybrid_search for A–D.
+58 lists returned 20 results each. Q5 A and B returned empty lists because
+there was no query text. The 1,160 ranked hits yielded 573 distinct pairs
+and 570 distinct NEWIDs. No held-out results were used to adjust settings.
+
+| Query | Pairs | Query | Pairs | Query | Pairs |
+|---|---:|---|---:|---|---:|
+| Q1 | 42 | Q6 | 47 | Q11 | 36 |
+| Q2 | 45 | Q7 | 30 | Q12 | 49 |
+| Q3 | 50 | Q8 | 47 | Q13 | 29 |
+| Q4 | 30 | Q9 | 45 | Q14 | 25 |
+| Q5 | 20 | Q10 | 43 | Q15 | 35 |
+
+Keep the original local `data/retrieval_runs.json` private. It records the
+frozen settings, tuples, exact ranking order, query extractions, final
+scores and individual signals. The committed `evaluation/retrieval_rankings.sha256`
+covers the ordered ID lists serialized with sorted object keys and compact
+JSON separators. The reader checks this digest before accepting cached or
+regenerated rankings. A mismatch stops execution. Preserve the original
+snapshot and investigate the environment if a rerun differs. Its full file
+SHA-256 was `c95b1f0590d3cd6d9586582f77a5ce1d7d223bf15c36e35f1d691e761203e6cc`.
+
+Give reviewers only the local `data/relevance_articles.txt` and
+[relevance_judgments.csv](../../evaluation/relevance_judgments.csv).
+Follow the 11-D grading rules above. Of the 570 unique articles, 9 lack
+titles, 23 lack bodies and 32 lack datelines. Every article has a publication
+date. The reader marks missing fields and keeps all records. Both generated
+local files stay outside Git. On a fresh checkout run the 11-D cells in
+notebook 11 to regenerate them and verify the rankings.
+
+### Final analysis workflow
+
+All 573 human grade cells remain blank. No effectiveness scores, wins,
+losses or real failure examples can be reported yet. Complete the CSV, run
+the final 11-D report cell and then run [notebook 12](../../notebooks/12_error_analysis.ipynb).
+It compares D minus A for P@10, pooled AP and nDCG@10 on 14 comparable
+queries, rounding differences to 12 decimals for tie handling. It shows
+overall tables with and without Q5. The saved workload chart shows review
+coverage only.
+
+Inspect up to three distinct comparable queries in ascending D nDCG@10
+order. Require a grade-zero D top-ten result above a higher-graded pooled
+article. Prefer full matches, then candidates with recorded D signals.
+A low score with no relevant pooled alternative is insufficient evidence.
+The notebook shows original query extraction, document text and metadata,
+ranks, individual scores and active-weight contributions. Check extraction,
+semantic, temporal, spatial and ranking explanations against those records.
+Human interpretation is still needed to identify causes and write the final
+three case analyses. Do not adjust the frozen settings.
+
+### Checks for 11-E
+
+From the project root with the populated service, cached models and boundaries:
+
+```bash
+source .venv/bin/activate
+python -m pytest -q tests/test_retrieval_evaluation.py::test_gate_and_snapshot tests/test_calibration.py
+HF_HUB_OFFLINE=1 python -m pytest -q --tb=short
+python -m ruff check .
+git diff --check
+```
+
+Eight approval and calibration tests passed before the run. Full suite
+passed 205 tests in 77.47 s, with one NVML warning and three Shapely
+deprecation warnings. No tests skipped. Ruff and whitespace checks passed.
+Executed the updated calibration summary, 11-D cells and all three code
+cells of notebook 12 via jupyter_client. A local kernel TCP warning was
+nonfatal. Synthetic examples exercised the gated charts and three paired
+inspections in memory. No synthetic judgments were persisted.
+
+Verified every pooled NEWID against the index and blind reader, exact CSV
+keys and blank grades. Reconstructed all 1,160 scores from saved signals
+within 0.0000001. A cached replay left the reader, CSV and snapshot byte
+identical. Production stayed at 21,578 articles, UUID cVgF219hR7C94yh3mDuKRQ,
+max sequence and checkpoints 21,577, 21,578 indexing operations and zero
+deletes. The integration suite used disposable indices. No new dependencies.
+Codex assisted with code, notebooks, verification and documentation for
+Reuters-21578, Distribution 1.0 (research and teaching only).

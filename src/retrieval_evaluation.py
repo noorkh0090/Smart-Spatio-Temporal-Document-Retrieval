@@ -59,18 +59,27 @@ def approved_settings(folder: Path) -> dict | None:
     return options if len(read_review(sheet, pairs)) == 29 else None
 
 
-def _retrieve(es, options: dict) -> Runs:
+def _retrieve(es, options: dict) -> tuple[Runs, dict]:
     from src.query_processing import process_query
     from src.search import hybrid_search
 
-    runs = {}
+    runs, evidence = {}, {}
     for qid, parts in QUERIES.items():
         query = process_query(parts)
         runs[qid] = {}
+        evidence[qid] = {
+            "temporal": query["temporal_expressions"],
+            "spatial": query["georeferences"],
+            "hits": {},
+        }
         for variant in VARIANTS:
             hits = hybrid_search(es, query, limit=20, variant=variant, **options)
             runs[qid][variant] = [hit["id"] for hit in hits]
-    return runs
+            evidence[qid]["hits"][variant] = {
+                hit["id"]: {"score": hit["score"], "signals": hit["scores"]}
+                for hit in hits
+            }
+    return runs, evidence
 
 
 def held_out_runs(es, root: Path) -> Runs | None:
@@ -90,7 +99,7 @@ def held_out_runs(es, root: Path) -> Runs | None:
             raise ValueError("Queries or settings changed since the first run")
         runs = saved["runs"]
     else:
-        runs = _retrieve(es, options)
+        runs, evidence = _retrieve(es, options)
     if runs.keys() != QUERIES.keys() or any(
         set(r) != set(VARIANTS) for r in runs.values()
     ):
@@ -101,11 +110,19 @@ def held_out_runs(es, root: Path) -> Runs | None:
                 raise ValueError(f"Invalid top twenty for {q} {variant}")
             if not QUERIES[q][0] and variant in "AB" and ids:
                 raise ValueError("Textless query must have empty A and B rankings")
+    # Reject even an order-only change on a different installation.
+    checksum = root / "evaluation" / "retrieval_rankings.sha256"
+    if checksum.exists():
+        ordered = json.dumps(runs, sort_keys=True, separators=(",", ":"))
+        if sha256(ordered.encode()).hexdigest() != checksum.read_text().strip():
+            raise ValueError("Rankings differ from the recorded Phase 11-D run")
     if cached:
         return runs
     path.parent.mkdir(exist_ok=True)
     with path.open("x", encoding="utf-8") as stream:
-        json.dump({"protocol": protocol, "runs": runs}, stream, indent=2)
+        json.dump(
+            {"protocol": protocol, "runs": runs, "evidence": evidence}, stream, indent=2
+        )
     return runs
 
 

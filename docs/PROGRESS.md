@@ -115,9 +115,9 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
   - [x] Verify independent Gaussian scores on inclusive publication intervals and great-circle distances, including textless Q5.
   - [x] Combine BM25, cosine and Gaussian time and place scores. Inspect country-point bias.
   - [x] Compare weights and scales on separate training queries and lock settings for the demonstration.
-  - [ ] Review training candidates with human judgments and confirm frozen settings before Phase 11.
+  - [x] Confirm settings from the training evidence before held-out evaluation. Manual calibration grades optional.
 
-**Status** Reviewed and accepted including country scoring. [Integrated verification](INTEGRATION_AUDIT.md) passed 160 tests. Human calibration and the evaluation freeze remain open.
+**Status** Reviewed and accepted including country scoring. [Integrated verification](INTEGRATION_AUDIT.md) passed 160 tests. The user approved the Phase 11 freeze based on training evidence.
 
 **Acceptance** Report the top 10 for each handout query Q1–Q5 and explain at least one ranking change caused by time or place.
 
@@ -158,11 +158,12 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 - [ ] 11 — Evaluation and Error Analysis (10 points)
   - [x] 11-A — Measure country precision, recall and F1 against PLACES on 500 randomly sampled articles.
   - [ ] 11-B — Manually annotate 50 articles and count temporal detections and correct normalizations.
-  - [ ] 11-C — Review the four Phase 08 training queries and freeze weights and scales before held-out evaluation.
-  - [ ] 11-D — Use 15 held-out tuples including Q1–Q5. Pool the top 20 per variant per query and manually judge each unique article from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
-  - [ ] Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
+  - [x] 11-C — Review the four Phase 08 training queries and freeze weights and scales before held-out evaluation.
+  - [x] 11-D — Run 15 fixed tuples including Q1–Q5 and pool the top 20 per variant per query.
+  - [ ] Manually judge each unique query/article pair from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
+  - [ ] 11-E — Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
 
-**Status** 11-A reviewed and accepted. 11-B annotation workflow ready for review. Human annotations pending (0/50). 11-C pending human review (0/29 pairs). 11-D infrastructure ready. No parameter freeze or held-out retrieval.
+**Status** 11-A reviewed and accepted. 11-B annotation workflow ready for review. Human annotations pending (0/50). 11-C frozen with explicit approval. 11-D retrieved and pooled. 11-E awaits human relevance judgments (0/573).
 
 **Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
 
@@ -172,9 +173,9 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 - **11-B** [Manual workflow](handoffs/phase-11.md#annotation-guide) and [CSV](../evaluation/temporal_annotations.csv). Both new notebook cells ran. Verified 50 unique NEWIDs (seed 1102), full local reading copy and pending review gate. 188 tests and repository Ruff passed. No temporal results until manual review is complete.
 
-- **11-C** [Notebook 11](../notebooks/11_retrieval_evaluation.ipynb) reproduced all 12 Phase 08 bonus, text and wide top fives. [Training review](handoffs/phase-11.md#training-review) covers 29 unique pairs. 44 targeted tests and Ruff passed. Publication month counts alone cannot determine relevance.
-
-- **11-D** [Retrieval protocol](handoffs/phase-11.md#retrieval-protocol) defines 15 fixed tuples, top-20 pooling, blind review, metrics and comparable-query reporting. Both new notebook cells ran with retrieval blocked. The [judgment template](../evaluation/relevance_judgments.csv) has only the header. 51 targeted tests and Ruff passed. Real rankings, judgments and metrics remain pending.
+- **11-C** The user approved the [bonus profile](../evaluation/ranking_freeze.json) before retrieval in bcaba21. All 12 training lists reproduced. No optional manual grades (0/29) or quantitative calibration comparison.
+- **11-D** [Notebook 11](../notebooks/11_retrieval_evaluation.ipynb) returned 1,160 ranked hits across 58 applicable lists. Q5 A/B were empty. The [judgment CSV](../evaluation/relevance_judgments.csv) has 573 pairs across 570 NEWIDs. [Execution record](handoffs/phase-11.md#held-out-run).
+- **11-E** [Notebook 12](../notebooks/12_error_analysis.ipynb) displays review coverage. Comparisons, charts of metric changes and candidate inspections require complete judgments. No final metrics or failure claims. Full suite passed 205 tests. Ruff and whitespace checks passed.
 
 ## Phase 12
 

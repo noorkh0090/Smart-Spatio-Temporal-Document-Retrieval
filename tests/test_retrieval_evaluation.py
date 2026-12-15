@@ -31,7 +31,7 @@ def test_gate_and_snapshot(tmp_path, monkeypatch):
             writer.writerows([q, a, grade, grade, grade, ""] for q, a, *_ in rows)
 
     fake = {q: {v: [] for v in ev.VARIANTS} for q in ev.QUERIES}
-    retrieve = Mock(return_value=fake)
+    retrieve = Mock(return_value=(fake, {}))
     monkeypatch.setattr(ev, "_retrieve", retrieve)
     freeze = folder / "ranking_freeze.json"
     record = {
@@ -79,6 +79,10 @@ def test_gate_and_snapshot(tmp_path, monkeypatch):
     assert ev.held_out_runs(None, tmp_path) == fake
     assert ev.held_out_runs(None, tmp_path) == fake
     retrieve.assert_called_once_with(None, record["settings"])
+    checksum = folder / "retrieval_rankings.sha256"
+    checksum.write_text("different")
+    with pytest.raises(ValueError, match="Rankings differ"):
+        ev.held_out_runs(None, tmp_path)
     record.update(profile="wide", settings={**PROFILES["wide"], "reward_all": True})
     freeze.write_text(json.dumps(record))
     with pytest.raises(ValueError, match="changed"):
@@ -89,12 +93,19 @@ def test_synthetic_retrieval_calls(monkeypatch):
     from src import query_processing, search
 
     monkeypatch.setattr(ev, "QUERIES", {"example": ("sample", "", "")})
-    process = Mock(return_value={"text": "sample"})
-    hybrid = Mock(return_value=[{"id": "9"}, {"id": "2"}])
+    process = Mock(
+        return_value={"text": "sample", "temporal_expressions": [], "georeferences": []}
+    )
+    hybrid = Mock(
+        return_value=[
+            {"id": key, "score": 0.2, "scores": {"lexical": 0.2}} for key in ("9", "2")
+        ]
+    )
     monkeypatch.setattr(query_processing, "process_query", process)
     monkeypatch.setattr(search, "hybrid_search", hybrid)
     options = {**PROFILES["text"], "reward_all": True}
-    runs = ev._retrieve(None, options)
+    runs, evidence = ev._retrieve(None, options)
+    assert evidence["example"]["hits"]["D"]["9"]["signals"] == {"lexical": 0.2}
     process.assert_called_once_with(("sample", "", ""))
     assert len(hybrid.call_args_list) == 4
     for variant, call in zip("ABCD", hybrid.call_args_list):

@@ -40,7 +40,7 @@ with Elasticsearch("http://127.0.0.1:9200") as es:
 
 Run the [autocomplete](notebooks/07_title_autocomplete.ipynb) and
 [ranking](notebooks/08_search_ranking.ipynb) notebooks in the project kernel.
-Ranking defaults remain provisional until human calibration and a pre-evaluation freeze.
+The [approved bonus profile](evaluation/ranking_freeze.json) was frozen before held-out retrieval.
 
 ## Geographic and temporal analytics
 
@@ -93,15 +93,22 @@ with the populated index, cached MiniLM weights and Natural Earth boundaries.
 For blind review, share only the generated local `data/calibration_articles.txt`
 and [review CSV](evaluation/calibration_review.csv) with the reviewer. The
 [Phase 11 handoff](docs/handoffs/phase-11.md#training-review) explains the
-three grade columns. Rankings remain provisional until review and selection.
+three grade columns. These 29 reviews are optional. The user approved the bonus
+profile based on the Phase 08 and 11-C training observations.
 
 ## Held-out retrieval evaluation
 
-The Phase 11-D section of [notebook 11](notebooks/11_retrieval_evaluation.ipynb)
-runs independently in the project kernel. Retrieval waits for completed
-calibration and explicit human approval. Follow the [retrieval protocol](docs/handoffs/phase-11.md#retrieval-protocol)
-to record the freeze, prepare blind review and calculate results. Keep the
-private ranking snapshot separate from reviewer materials.
+Run the Phase 11-D section of [notebook 11](notebooks/11_retrieval_evaluation.ipynb)
+in the project kernel with the populated index and cached models. It reuses the
+private local `data/retrieval_runs.json` or regenerates it using the approved
+freeze and checks the ordered rankings against the recorded SHA-256.
+
+For blind review, share only `data/relevance_articles.txt` and
+[evaluation/relevance_judgments.csv](evaluation/relevance_judgments.csv).
+Grade all 573 query/article pairs from 0 to 2. Leave unfinished grades blank.
+Keep the snapshot private. Once judgments are complete, run the report cell
+and [notebook 12](notebooks/12_error_analysis.ipynb) to compare variants and
+inspect possible failures. See the [execution record](docs/handoffs/phase-11.md#held-out-run).
 
 ## Environment setup
 
