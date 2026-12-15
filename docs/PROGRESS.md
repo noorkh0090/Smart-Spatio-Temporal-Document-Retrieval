@@ -166,7 +166,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 **Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
 
 - **Implementation notes** [Phase 11 handoff](handoffs/phase-11.md) and [executed notebook](../notebooks/10_extraction_evaluation.ipynb). Seed 42, resolved title and body mentions only.
-- **Tests and results** 500 unique articles, TP 275, FP 120, FN 296. Precision / recall / F1 were 69.62% / 48.16% / 56.94% micro and 34.95% / 36.61% / 34.80% article macro. 21 targeted tests and repository Ruff passed. Index counters unchanged.
+- **Tests and results** 500 unique articles, TP 275, FP 120, FN 296. Precision / recall / F1 were 69.62% / 48.16% / 56.94% micro and 34.95% / 36.61% / 34.80% article macro. The local replay matched these scores. All four notebook cells, 56 targeted tests and repository Ruff passed. Index counters unchanged.
 - **Known limitations** PLACES captures editorial subjects. Historical labels can lack modern equivalents. Undefined article scores count as zero.
 
 ## Phase 12

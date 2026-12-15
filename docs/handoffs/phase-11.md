@@ -80,3 +80,39 @@ saved rerun to avoid embedding a local path. No rebuild or unrelated integration
 tests were run. Before and after checks matched, including 21,578 articles,
 UUID cVgF219hR7C94yh3mDuKRQ, max sequence number and checkpoints 21,577,
 21,578 indexing operations and zero deletes.
+
+### Local verification · 2026-12-15
+
+The existing remote branch at 8f241a0 already contained Phase 10 acceptance
+and the 11-A implementation based on c1897b7. Reran all four notebook cells
+from the notebooks directory in the Windows project kernel (Python 3.15.2)
+and saved the outputs. The run reproduced the counts, scores, exclusions
+and five examples above. The notebook now prints the SHA-256 of the ordered
+comma-separated NEWIDs and checks that all 500 pairs remain in evaluation.
+The seed-42 digest was
+`038accc28952919ad0155c99ac5f49a354506e771ece40b5d9dabb67c0f0fb1d`.
+The 571 reference and 395 predicted article-country pairs independently
+matched TP + FN and TP + FP. The sample includes 41 both-empty articles.
+
+| NEWID | Expected ISO codes | Predicted ISO codes |
+|---|---|---|
+| 20953 | US | ∅ |
+| 7315 | US | US |
+| 3359 | ∅ | ∅ |
+| 17871 | US | DE, JP, US |
+| 8686 | ∅ (unmapped ussr) | US |
+
+From the root with the project environment activated:
+
+```powershell
+python -m pytest -q tests/test_geographic_evaluation.py tests/test_indexing.py tests/test_analytics.py tests/test_geocoding.py tests/test_geographic.py --tb=short --disable-warnings
+python -m ruff check .
+git diff --check
+```
+
+56 passed in 6.21 s, including the hand-calculated micro and macro example,
+deduplication, absent labels, unresolved mentions and centroid exclusion.
+Ruff and whitespace checks passed. Jupyter issued local TCP and Windows
+event-loop warnings. Before and after, local index btb4VvUDSxqxHk4TJzod5w
+had 21,578 documents, max sequence number and both checkpoints 21,577,
+and zero primary index and delete operations in the current stats window.
