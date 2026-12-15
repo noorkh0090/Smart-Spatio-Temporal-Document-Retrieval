@@ -456,3 +456,37 @@ max sequence and checkpoints 21,577, 21,578 indexing operations and zero
 deletes. The integration suite used disposable indices. No new dependencies.
 Codex assisted with code, notebooks, verification and documentation for
 Reuters-21578, Distribution 1.0 (research and teaching only).
+
+### Integration verification
+
+2026-12-15 · Evaluation implementation accepted. Task 6 stays open.
+The 50 distinct temporal IDs match seed 1102 and all are pending. All 573
+unique query/article pairs across 15 queries and 570 articles have blank
+grades. Every referenced article was found. Complete both human reviews
+before reporting final temporal and retrieval metrics or interpreting failures.
+
+Before the documentation commit, eb815b6 was eight commits ahead of
+c1897b7 and zero behind. The freeze is unchanged since bcaba21. The approved
+bonus profile uses lexical/semantic/temporal/spatial weights 0.35/0.35/0.15/0.15,
+7 days, 500 km and reward_all enabled. No parameters changed.
+
+The original private file was absent on this checkout. Following the documented
+fresh-checkout workflow, held_out_runs regenerated data/retrieval_runs.json.
+The ordered-ID SHA-256 matched evaluation/retrieval_rankings.sha256 exactly:
+`7743b589ab73a06fd068af55ee0f0d71af507018b1f57645d9f668a28f46d2cf`.
+The pool matched the CSV in order. Reconstructed all 1,160 scores across 58
+nonempty lists from the saved signals with absolute errors below 1e-7.
+
+The byte-verified private backup outside Git contains the regenerated file
+(SHA-256 `ddca87c838704effe70e83307268d9771663514caea938dda9385a92ba5f8bf9`).
+Its full hash differs from the original recorded above even after normalizing
+line endings. The original file was unavailable for a field-level comparison.
+Preserve it on the source machine. Ordered IDs are verified, while equivalence
+of all evidence fields across machines is unconfirmed.
+
+In the Windows project environment, with HF_HUB_OFFLINE=1, ran
+`python -m pytest -q --tb=short` (205 passed, six deprecation warnings,
+44.62 s), `python -m ruff check .` and `git diff --check` (both passed).
+The local production UUID btb4VvUDSxqxHk4TJzod5w, 21,578 documents,
+max sequence and both checkpoints 21,577, and zero primary indexing and
+deletion counters were unchanged. Codex assisted with integration checks.

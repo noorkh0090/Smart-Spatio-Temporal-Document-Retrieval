@@ -163,7 +163,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
   - [ ] Manually judge each unique query/article pair from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
   - [ ] 11-E — Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
 
-**Status** 11-A reviewed and accepted. 11-B annotation workflow ready for review. Human annotations pending (0/50). 11-C frozen with explicit approval. 11-D retrieved and pooled. 11-E awaits human relevance judgments (0/573).
+**Status** Evaluation implementation accepted. Task 6 remains incomplete. Human temporal annotations (0/50), relevance judgments (0/573), final temporal and retrieval metrics and error analysis remain pending.
 
 **Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
 
@@ -176,6 +176,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 - **11-C** The user approved the [bonus profile](../evaluation/ranking_freeze.json) before retrieval in bcaba21. All 12 training lists reproduced. No optional manual grades (0/29) or quantitative calibration comparison.
 - **11-D** [Notebook 11](../notebooks/11_retrieval_evaluation.ipynb) returned 1,160 ranked hits across 58 applicable lists. Q5 A/B were empty. The [judgment CSV](../evaluation/relevance_judgments.csv) has 573 pairs across 570 NEWIDs. [Execution record](handoffs/phase-11.md#held-out-run).
 - **11-E** [Notebook 12](../notebooks/12_error_analysis.ipynb) displays review coverage. Comparisons, charts of metric changes and candidate inspections require complete judgments. No final metrics or failure claims. Full suite passed 205 tests. Ruff and whitespace checks passed.
+- **Integration** The frozen replay matched the ordered ranking checksum and all 573 pairs. The private backup contains the local replay. See the [integration record](handoffs/phase-11.md#integration-verification) for the full-file checksum difference.
 
 ## Phase 12
 
