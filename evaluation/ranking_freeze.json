@@ -1,0 +1,19 @@
+{
+  "approved": true,
+  "approved_by": "Project user, explicit approval in the Phase 11-E session",
+  "approved_on": "2026-12-15",
+  "basis": "phase-08-and-11-c",
+  "manual_reviews_completed": 0,
+  "profile": "bonus",
+  "settings": {
+    "weights": {
+      "lexical": 0.35,
+      "semantic": 0.35,
+      "temporal": 0.15,
+      "spatial": 0.15
+    },
+    "sigma_days": 7,
+    "sigma_km": 500,
+    "reward_all": true
+  }
+}

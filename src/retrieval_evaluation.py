@@ -32,7 +32,20 @@ Pair = tuple[str, str]
 
 
 def approved_settings(folder: Path) -> dict | None:
-    """Require the original review pool, complete grades and explicit human approval."""
+    """Accept explicit approval of bonus from training evidence or a fully graded review."""
+    freeze = folder / "ranking_freeze.json"
+    if not freeze.exists():
+        return None
+    record = json.loads(freeze.read_text(encoding="utf-8"))
+    if record.get("approved") is not True or not record.get("approved_by", "").strip():
+        return None
+    profile = record.get("profile")
+    options = record.get("settings")
+    if profile not in PROFILES or options != {**PROFILES[profile], "reward_all": True}:
+        raise ValueError("Frozen settings must match the reviewed profile")
+    if record.get("basis") == "phase-08-and-11-c" and profile == "bonus":
+        return options
+
     sheet = folder / "calibration_review.csv"
     with sheet.open(encoding="utf-8-sig", newline="") as stream:
         pairs = {(r["query_id"], r["article_id"]) for r in csv.DictReader(stream)}
@@ -43,16 +56,7 @@ def approved_settings(folder: Path) -> dict | None:
         != "e3b7c7e5226d9f8438edf4f32c7b349084c95d7cdb38931b7491dbbfef206940"
     ):
         raise ValueError("Calibration pool differs from Phase 11-C")
-    freeze = folder / "ranking_freeze.json"
-    if len(read_review(sheet, pairs)) != 29 or not freeze.exists():
-        return None
-    record = json.loads(freeze.read_text(encoding="utf-8"))
-    if record.get("approved") is not True or not record.get("approved_by", "").strip():
-        return None
-    options = record["settings"]
-    if options != {**PROFILES[record["profile"]], "reward_all": True}:
-        raise ValueError("Frozen settings must match the reviewed profile")
-    return options
+    return options if len(read_review(sheet, pairs)) == 29 else None
 
 
 def _retrieve(es, options: dict) -> Runs:

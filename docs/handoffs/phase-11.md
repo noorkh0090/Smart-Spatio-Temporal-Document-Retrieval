@@ -357,3 +357,20 @@ No synthetic outputs were saved in the notebook or review CSV. Live retrieval,
 held-out query resolution, production pooling, real judgments and metrics
 remain unverified pending calibration and approval. The full integration
 suite includes held-out searches and was deliberately excluded.
+
+## 11-E · Approval before held-out execution · 2026-12-15
+
+The project user explicitly approved freezing the bonus profile and running
+all 15 queries. This decision supersedes the earlier requirement to complete
+29 calibration reviews. The [freeze record](../../evaluation/ranking_freeze.json)
+sets BM25 0.35, semantic 0.35, temporal 0.15, spatial 0.15, 7 days, 500 km
+and reward_all true. The gate accepts the recorded Phase 08 and 11-C evidence
+for this profile only, with explicit approval and exact settings.
+
+All 12 training lists reproduced in 11-C. The bonus kept the April vehicle
+report above the March one, avoided the wider profile's two April coffee
+stories and kept the New York Citicorp report higher. The car phone result
+and the March gold leader show remaining tradeoffs. Zero of 29 optional
+manual reviews were complete. This is a qualitative selection without a
+graded comparison or evidence of optimality. No held-out results informed it.
+The separate human relevance judgments for Task 6 remain mandatory.

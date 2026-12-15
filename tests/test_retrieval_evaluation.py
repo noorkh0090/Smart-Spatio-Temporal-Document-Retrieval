@@ -43,6 +43,29 @@ def test_gate_and_snapshot(tmp_path, monkeypatch):
     fixture("")
     freeze.write_text(json.dumps(record))
     assert ev.held_out_runs(None, tmp_path) is None
+    evidence = {**record, "basis": "phase-08-and-11-c"}
+    freeze.write_text(json.dumps(evidence))
+    assert ev.approved_settings(folder) == record["settings"]
+    for change in ({"approved": False}, {"approved_by": ""}, {"basis": "unknown"}):
+        freeze.write_text(json.dumps({**evidence, **change}))
+        assert ev.approved_settings(folder) is None
+    freeze.write_text(
+        json.dumps(
+            {
+                **evidence,
+                "profile": "wide",
+                "settings": {**PROFILES["wide"], "reward_all": True},
+            }
+        )
+    )
+    assert ev.approved_settings(folder) is None
+    freeze.write_text(
+        json.dumps(
+            {**evidence, "settings": {**record["settings"], "reward_all": False}}
+        )
+    )
+    with pytest.raises(ValueError, match="settings"):
+        ev.approved_settings(folder)
     fixture("0")
     freeze.unlink()
     assert ev.held_out_runs(None, tmp_path) is None
