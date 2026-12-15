@@ -161,13 +161,15 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
   - [ ] Use 15 held-out tuples including Q1–Q5. Pool the top 20 per variant per query and manually judge each unique article from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
   - [ ] Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
 
-**Status** 11-A implemented, pending review. Temporal and retrieval evaluation remain open.
+**Status** 11-A reviewed and accepted. 11-B annotation workflow ready for review. Human annotations pending (0/50). Retrieval evaluation remains open.
 
 **Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
 
 - **Implementation notes** [Phase 11 handoff](handoffs/phase-11.md) and [executed notebook](../notebooks/10_extraction_evaluation.ipynb). Seed 42, resolved title and body mentions only.
 - **Tests and results** 500 unique articles, TP 275, FP 120, FN 296. Precision / recall / F1 were 69.62% / 48.16% / 56.94% micro and 34.95% / 36.61% / 34.80% article macro. The local replay matched these scores. All four notebook cells, 56 targeted tests and repository Ruff passed. Index counters unchanged.
 - **Known limitations** PLACES captures editorial subjects. Historical labels can lack modern equivalents. Undefined article scores count as zero.
+
+- **11-B** [Manual workflow](handoffs/phase-11.md#annotation-guide) and [CSV](../evaluation/temporal_annotations.csv). Both new notebook cells ran. Verified 50 unique NEWIDs (seed 1102), full local reading copy and pending review gate. 188 tests and repository Ruff passed. No temporal results until manual review is complete.
 
 ## Phase 12
 

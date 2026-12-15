@@ -116,3 +116,90 @@ Ruff and whitespace checks passed. Jupyter issued local TCP and Windows
 event-loop warnings. Before and after, local index btb4VvUDSxqxHk4TJzod5w
 had 21,578 documents, max sequence number and both checkpoints 21,577,
 and zero primary index and delete operations in the current stats window.
+
+## 11-B · Manual temporal evaluation
+
+Continued on phase-11 from f96c4f7. Phase 11-A reviewed and accepted.
+The preceding notebook cells and outputs match that commit byte for byte.
+Codex assisted with the workflow, synthetic tests and documentation. No
+human labels were generated. No new dependencies. Reuters-21578, Distribution
+1.0 is for research and teaching only.
+
+### Annotation guide
+
+1. Start the existing populated Elasticsearch service. In notebook 10 use the
+   project kernel and run just the two Phase 11-B code cells in order. The
+   first cell uses Python Random(1102) to sample without replacement from
+   the validated NEWID range 1–21,578. It requests only ID, publication
+   date, title and content. It regenerates the ignored local reading copy
+   `data/temporal_articles.txt`. Keep notes in the CSV, which is never rewritten.
+2. Open that file alongside `evaluation/temporal_annotations.csv` and follow
+   the NEWIDs in order. Import every column as text to preserve ISO precision.
+   Save as UTF-8 CSV, quoting phrases or notes containing commas.
+3. Read both title and body without consulting predictions. Leave an
+   unreviewed article as one `pending` row. For no expressions use one `none`
+   row with blank expression, value, endpoints and precision. Otherwise
+   replace the placeholder with one `done` row per distinct expression and
+   meaning, repeating article_id. Finish the whole article before marking
+   it done. The software cannot verify human completeness.
+4. Copy the whole phrase, including modifiers, with original case. For a
+   single interval annotate the entire phrase once, without separately
+   counting nested dates. Resolve relative dates using publication and
+   context. Record day, month or year in `precision` with `expected_value`
+   in YYYY-MM-DD, YYYY-MM or YYYY. Leave endpoints empty. For `range`, use
+   two inclusive ISO days and no value. The handout's week ended February 22
+   on 26 February 1987 spans 1987-02-16 through 1987-02-22. For genuinely
+   ambiguous expressions use `unknown` with all date fields blank. Explain
+   ambiguity and approximations in notes.
+5. Rerun the last cell to check progress. Missing or pending articles block
+   scoring. Invalid dates, conflicting statuses and absent surface text
+   raise validation errors. Finalize the human file before inspecting the
+   completed summary and examples. Preserve it for reproducibility.
+
+### Matching and denominators
+
+The article pipeline deduplicates identical records and stores no offsets.
+Within each NEWID the evaluator collapses whitespace, preserves case and
+counts identical surface and normalization pairs once. It reserves exact
+matches first and pairs remaining identical surfaces one-to-one in sorted
+order. Partial spans yield a miss and a false detection. Matching cannot
+identify separate occurrences with identical text and meaning.
+
+Pool detections across articles for precision, recall and F1. A reviewed
+empty article can still contribute false detections. Compare precision
+and exact value or both range endpoints. Approximation flags are descriptive.
+Unknown human targets count in detection only. Unresolved predictions for
+known targets count as incorrect matches. Divide correct normalizations by
+matched known targets for matched accuracy and by all known targets for
+end-to-end accuracy. Undefined ratios display N/A. The notebook displays up
+to two examples per error type after completion.
+
+### Verification and current status
+
+Both new cells ran independently with the project kernel. Verified all 50
+titles, bodies and publication dates against the reading copy and every
+template row against the ordered sample. All 50 reviews remain pending,
+starting at NEWID 12031. No sample predictions or temporal scores were
+produced by the evaluation. Only synthetic fixtures exercised scoring.
+
+From the repository root on Linux with the existing populated service, run
+the two notebook cells as above and use these checks.
+
+```bash
+source .venv/bin/activate
+HF_HUB_OFFLINE=1 python -m pytest -q --tb=short
+python -m pytest -q tests/test_temporal_evaluation.py
+python -m ruff check .
+git diff --check
+curl -fsS localhost:9200/reuters21578/_count
+curl -fsS 'localhost:9200/reuters21578/_stats?level=shards&filter_path=indices.*.uuid,indices.*.shards.*.seq_no,indices.*.primaries.indexing.index_total,indices.*.primaries.indexing.delete_total'
+```
+
+Full suite passed 188 tests in 75.17 s, with one NVML warning and three
+Shapely deprecation warnings. No skipped tests. Initial Ruff reported three
+C408 findings in new test fixtures. Converted dict calls to literals.
+All 12 focused tests passed on rerun and repository Ruff passed.
+The kernel reported a local TCP transport warning. Production stayed at
+21,578 articles, UUID cVgF219hR7C94yh3mDuKRQ, max sequence number and both
+checkpoints 21,577, 21,578 primary indexing operations and zero deletions.
+The integration suite used disposable indices for write tests.

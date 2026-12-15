@@ -75,6 +75,17 @@ With the populated local index running, select the project `.venv` kernel in
 This read-only evaluation compares 500 sampled articles with Reuters PLACES.
 See the [Phase 11 handoff](docs/handoffs/phase-11.md) for scoring and verification.
 
+## Manual temporal evaluation
+
+With the populated index running, execute the two Phase 11-B cells in
+[notebook 10](notebooks/10_extraction_evaluation.ipynb) using the project kernel.
+Open the generated local `data/temporal_articles.txt` alongside
+[temporal_annotations.csv](evaluation/temporal_annotations.csv). Review each
+title and full body by hand. Use `done` for expression rows, `none` for a
+reviewed article without expressions and `pending` for unfinished articles.
+Keep ISO values as text. The last cell checks progress and loads predictions
+only after all 50 reviews. See the [annotation guide](docs/handoffs/phase-11.md#annotation-guide).
+
 ## Environment setup
 
 Prerequisites: Python 3.10+ (3.11 recommended), Docker Desktop or Docker Engine with Compose v2, and internet access for dependency and model downloads.
