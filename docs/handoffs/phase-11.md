@@ -508,3 +508,36 @@ precision was 100%, recall 97.18% and F1 98.57%. Of 69 resolvable expressions,
 phrases had unknown values. Reproduce with the last two code cells in
 notebook 10. Run python -m pytest -q tests/test_temporal_evaluation.py
 (12 passed). Ruff flagged SIM905, corrected by using a list of IDs.
+
+## 2026-12-16 | Team approval and final verification
+
+This entry supersedes earlier pending counts. All 573 pairs matched the frozen
+pool and the approved worksheet. Preserved the grade and assigned reviewer
+in evaluation/relevance_judgments.csv (287 and 286). The earlier worksheet
+used AI-assisted rule-based suggestions and the team approved the grades.
+No new grades were generated. Do not describe these as independent blind
+ratings. The optional training review remains empty. The 50 temporal articles
+were reviewed with suggested answers visible. Confirm that method meets the
+course requirement before signing off Phase 11.
+
+Notebooks 10-12 ran in the project environment. Geographic micro P/R/F1 was
+69.62/48.16/56.94 percent and macro was 34.95/36.61/34.80 percent.
+Temporal detection was 69/71 with 67 correct normalizations. Each retrieval
+cell gives P@10 / pooled MAP through 20 / nDCG@10.
+
+| Set | A | B | C | D |
+|---|---|---|---|---|
+| All 15 | 0.9000 / 0.5014 / 0.5599 | 0.9333 / 0.5328 / 0.6010 | 0.9400 / 0.5183 / 0.8579 | 0.9533 / 0.5364 / 0.8720 |
+| Comparable 14 | 0.9643 / 0.5372 / 0.5999 | 1.0000 / 0.5709 / 0.6439 | 0.9357 / 0.4839 / 0.8478 | 0.9500 / 0.5033 / 0.8628 |
+
+D won/lost/tied 1/2/11 on precision, 1/6/7 on AP and 11/1/2 on nDCG
+excluding textless Q5. The strict zero-grade screen found Q1 and Q8.
+Q15 was a separate graded inversion. See the [audit](../FINAL_AUDIT.md)
+for per-query evidence, exact commands, disclosures and remaining risks.
+
+Live replay matched the original ordered SHA-256. The production index kept
+21,578 unique IDs and zero write/delete counters. The timeout handling fix
+preserved successful rankings. All 206 tests passed with six warnings,
+91% statement coverage across src and scripts, Ruff and whitespace checks
+passed. Browser access was unavailable. Retain only local copies of generated
+readers and the private run. No change to the evaluation configuration.

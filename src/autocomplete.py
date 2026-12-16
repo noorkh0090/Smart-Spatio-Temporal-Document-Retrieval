@@ -40,7 +40,10 @@ def autocomplete(es, query: str, index: str = "reuters21578") -> list[dict]:
             sort=["_score", {"id": "asc"}],
             size=10,
             track_total_hits=False,
+            allow_partial_search_results=False,
         )
+        if response.get("timed_out"):
+            raise TimeoutError("Incomplete autocomplete response")
         for hit in response["hits"]["hits"]:
             title = hit["_source"].get("title")
             if title and title.strip() and title not in seen:

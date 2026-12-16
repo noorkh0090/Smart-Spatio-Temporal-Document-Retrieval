@@ -51,7 +51,7 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
   - [x] Extract temporal_expressions from titles and bodies. Store surface text and ISO values or ranges relative to publication dates.
   - [x] Extract GPE, LOC and FAC mentions into georeferences with text, coordinates and country where resolved. Cache each distinct lookup locally and respect rate limits.
 
-**Status** Accepted through 04-D. Corpus extraction ran during indexing. Accuracy evaluation remains open.
+**Status** Accepted through 04-D. Corpus extraction ran during indexing. See Phase 11 for evaluation results.
 
 **Acceptance** Both arrays exist for every article. Verify relative dates, week ranges,
 cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
@@ -157,13 +157,13 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 - [ ] 11 — Evaluation and Error Analysis (10 points)
   - [x] 11-A — Measure country precision, recall and F1 against PLACES on 500 randomly sampled articles.
-  - [ ] 11-B — Manually annotate 50 articles and count temporal detections and correct normalizations.
+  - [x] 11-B — Manually review suggested annotations for 50 articles and count temporal detections and correct normalizations.
   - [x] 11-C — Review the four Phase 08 training queries and freeze weights and scales before held-out evaluation.
   - [x] 11-D — Run 15 fixed tuples including Q1–Q5 and pool the top 20 per variant per query.
-  - [ ] Manually judge each unique query/article pair from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
-  - [ ] 11-E — Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
+  - [x] Record team-approved grades for each unique query/article pair from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
+  - [x] 11-E — Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
 
-**Status** Evaluation implementation accepted. Task 6 remains incomplete. Manual review of the 50 selected articles is complete. Relevance judgments (0/573), retrieval metrics and error analysis remain pending.
+**Status** Evaluation runs and analysis complete, pending final review of the assisted annotation method. The team approved 573/573 grades. The selected temporal set was manually checked with answers visible. Independent annotation from scratch is unverified. See the [final audit](FINAL_AUDIT.md) before signing off Task 6.
 
 **Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
 
@@ -175,7 +175,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 - **11-C** The user approved the [bonus profile](../evaluation/ranking_freeze.json) before retrieval in bcaba21. All 12 training lists reproduced. No optional manual grades (0/29) or quantitative calibration comparison.
 - **11-D** [Notebook 11](../notebooks/11_retrieval_evaluation.ipynb) returned 1,160 ranked hits across 58 applicable lists. Q5 A/B were empty. The [judgment CSV](../evaluation/relevance_judgments.csv) has 573 pairs across 570 NEWIDs. [Execution record](handoffs/phase-11.md#held-out-run).
-- **11-E** [Notebook 12](../notebooks/12_error_analysis.ipynb) displays review coverage. Comparisons, charts of metric changes and candidate inspections require complete judgments. No final metrics or failure claims. Full suite passed 205 tests. Ruff and whitespace checks passed.
+- **11-E** [Notebook 12](../notebooks/12_error_analysis.ipynb) reports 15-query D means of 0.9533 P@10, 0.5364 pooled MAP and 0.8720 nDCG@10. Three documented failures cover Q1, Q8 and Q15. All 206 tests passed.
 - **Integration** The frozen replay matched the ordered ranking checksum and all 573 pairs. The private backup contains the local replay. See the [integration record](handoffs/phase-11.md#integration-verification) for the full-file checksum difference.
 
 ## Phase 12

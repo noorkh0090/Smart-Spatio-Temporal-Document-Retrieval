@@ -37,6 +37,8 @@ def _hits(es, index, query, limit, *, fields=(), origin=None, breakdown=False):
         include_named_queries_score=breakdown,
         allow_partial_search_results=False,
     )
+    if response.get("timed_out"):
+        raise TimeoutError("Incomplete search response")
     results = []
     for hit in response["hits"]["hits"]:
         row = {"id": hit["_id"], **hit["_source"], "score": hit["_score"]}

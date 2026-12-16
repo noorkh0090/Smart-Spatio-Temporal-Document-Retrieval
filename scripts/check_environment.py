@@ -41,15 +41,15 @@ def main() -> int:
         from elasticsearch import Elasticsearch
         with Elasticsearch("http://127.0.0.1:9200", request_timeout=10) as client:
             info = client.info()
-            if not info["version"]["number"].startswith("8."):
-                raise RuntimeError("Expected Elasticsearch 8.x")
+            if info["version"]["number"] != "8.15.5":
+                raise RuntimeError("Expected Elasticsearch 8.15.5")
             health = client.cluster.health()
             if health["status"] not in ("green", "yellow"):
                 raise RuntimeError(f"Cluster status: {health['status']}")
 
     check("Python version", check_python)
     check("22 nonempty SGML source files", check_data)
-    for module in ("bs4", "elasticsearch", "geopy", "dateparser", "spacy",
+    for module in ("bs4", "elasticsearch", "pyworldatlas", "dateparser", "spacy",
                    "sentence_transformers", "fastapi", "uvicorn", "pytest", "ruff"):
         check(module, lambda module=module: import_module(module))
     check("spaCy English large model", check_model)

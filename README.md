@@ -21,8 +21,8 @@ Choose a search example and press Search. Geography shows the most mentioned
 names and country comparisons. Timeline filters the full set of dated articles.
 See the [Phase 10 handoff](docs/handoffs/phase-10.md) for examples and checks.
 
-Phases 01–10 are reviewed and accepted. See the [Phases 01–08 integration audit](docs/INTEGRATION_AUDIT.md)
-for verified versions, index checks, timings and outstanding evaluation work.
+Phases 01–10 are accepted. [Final audit and Phase 11 results](docs/FINAL_AUDIT.md) include the handout checklist, per-query metrics, limitations and three failures. See the [Phases 01–08 integration audit](docs/INTEGRATION_AUDIT.md)
+for verified versions, index checks, timings and historical evaluation plans.
 With the existing index running, use one client for both services.
 
 ```python
@@ -103,12 +103,18 @@ in the project kernel with the populated index and cached models. It reuses the
 private local `data/retrieval_runs.json` or regenerates it using the approved
 freeze and checks the ordered rankings against the recorded SHA-256.
 
-For blind review, share only `data/relevance_articles.txt` and
-[evaluation/relevance_judgments.csv](evaluation/relevance_judgments.csv).
-Grade all 573 query/article pairs from 0 to 2. Leave unfinished grades blank.
-Keep the snapshot private. Once judgments are complete, run the report cell
-and [notebook 12](notebooks/12_error_analysis.ipynb) to compare variants and
-inspect possible failures. See the [execution record](docs/handoffs/phase-11.md#held-out-run).
+The team approved 573 grades in [the judgment CSV](evaluation/relevance_judgments.csv).
+The notes preserve assigned reviewer numbers. Run all of notebook 11 before
+[notebook 12](notebooks/12_error_analysis.ipynb). Generated readers and the
+ranking snapshot stay local under data/. Keep the approved files intact.
+For an independent replication use separate blank forms without grades or predictions.
+
+AI assisted with code, short-article selection, proposed dates and initial
+rule-based relevance suggestions. The reviewer confirmed checking all 50
+temporal articles with suggested answers visible. Team approval of retrieval
+grades does not establish independent blind annotation. Disclose this in
+the course report. Use Reuters-21578, Distribution 1.0 for research and
+teaching only.
 
 ## Environment setup
 

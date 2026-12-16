@@ -6,5 +6,6 @@ __pycache__/
 .ruff_cache/
 .env
 *.log
-/data/retrieval_runs.json
+/data/
+.coverage
 cache/
