@@ -116,6 +116,42 @@ grades does not establish independent blind annotation. Disclose this in
 the course report. Use Reuters-21578, Distribution 1.0 for research and
 teaching only.
 
+## Recover the reviewed articles by NEWID
+
+Use the populated local index and the project kernel in the repository root.
+The CSV files are the manifest. Do not resample, rerank or use row numbers
+as article IDs. The following read-only lookup recovers the original titles,
+dates, datelines and bodies in CSV order. It leaves all local files intact.
+
+```python
+import csv
+from pathlib import Path
+from elasticsearch import Elasticsearch
+
+reviewed = {}
+for sheet in ("temporal_annotations", "relevance_judgments", "calibration_review"):
+    with Path(f"evaluation/{sheet}.csv").open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    pairs = list(dict.fromkeys((r.get("query_id", ""), r["article_id"]) for r in rows))
+    ids = list(dict.fromkeys(key for _, key in pairs))
+    with Elasticsearch("http://127.0.0.1:9200") as es:
+        docs = es.mget(index="reuters21578", ids=ids,
+                       source_includes=["id", "date", "dateline", "title", "content"])["docs"]
+    articles = {d["_id"]: d["_source"] for d in docs}
+    assert all(articles[key]["id"] == key for key in ids)
+    print(sheet, len(pairs), len(articles))
+    reviewed[sheet] = [(query, articles[key]) for query, key in pairs]
+```
+
+Expect 50 temporal articles, 573 relevance pairs across 570 articles and
+29 optional training pairs. Multiple temporal expressions share one article.
+Keep repeated articles across different queries. To recreate missing readers,
+run the temporal reader cell in notebook 10 and the training and held-out
+reader sections of notebook 11. These cells write local text files, so keep
+any preferred formatting separately. The comparison text is a local review
+aid. Notebook 10 recomputes the comparison from approved annotations and
+indexed expressions. The private ranking snapshot is separate from the readers.
+
 ## Environment setup
 
 Prerequisites: Python 3.10+ (3.11 recommended), Docker Desktop or Docker Engine with Compose v2, and internet access for dependency and model downloads.

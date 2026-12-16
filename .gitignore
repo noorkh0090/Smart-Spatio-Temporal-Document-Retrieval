@@ -6,6 +6,11 @@ __pycache__/
 .ruff_cache/
 .env
 *.log
-/data/
+/data/*
+/data/calibration_articles.txt
+/data/relevance_articles.txt
+/data/temporal_articles.txt
+/data/temporal_comparison.txt
+/data/retrieval_runs.json
 .coverage
 cache/
