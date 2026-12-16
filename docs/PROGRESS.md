@@ -17,6 +17,22 @@ Phases 03–06 cover Tasks 1–4, 07–10 cover Task 5, and 11 covers Task 6. Th
 - **Tests and results** User-reported pass of scripts/check_environment.py.
 - **Known limitations** No independent rerun in Phase 02. The check does not build an index.
 
+### Shared project terminals
+
+The [workspace shortcuts](../README.md#shared-terminal-shortcuts) use one
+Python dispatcher with PowerShell and Bash entry points. Make delegates
+its existing targets to that file. AI assisted implementation and testing.
+Windows PowerShell 5.1 ran `ir test -q` (208 passed, six deprecation warnings).
+Ruff initially requested explicit exit-code handling. After making check=False
+explicit, `ir lint`, `ir test -q tests/test_ir.py` and `git diff --check` passed.
+Ubuntu under WSL ran Bash with the project init file, `ir help`,
+`ir check --help` and `python3 -m unittest discover -s tests -p test_ir.py`
+(two passed). Bash retained both test and help builtins. Used a temporary
+Linux environment without project dependencies. No Linux full suite or
+native desktop test. Make was unavailable. Tested shell startup directly,
+not the VS Code GUI. Browser dispatch was mocked. Setup and Compose commands
+were not run during shortcut verification.
+
 ## Phase 02
 
 - [x] 02 — AGENTS.md and Project Organization

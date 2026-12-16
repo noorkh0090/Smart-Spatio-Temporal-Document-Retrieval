@@ -2,6 +2,34 @@
 
 IR course project using Reuters-21578, Distribution 1.0.
 
+## Shared terminal shortcuts
+
+Open the repository root as a trusted folder in VS Code and create a **new**
+terminal. The workspace selects Reuters PowerShell on Windows or Reuters Bash
+on Linux. Existing terminals keep their settings. Run `ir help` on either
+system. Bare `test` and `help` retain their shell meanings.
+
+| Command | Action |
+|---|---|
+| `ir setup` | First installation using the current Python 3.10+ and scripts/setup.py |
+| `ir services` | Start Docker Compose and wait for Elasticsearch |
+| `ir check` | Check the environment and Elasticsearch |
+| `ir serve` | Serve the archive on localhost port 8000 until Ctrl+C |
+| `ir open` / `ir docs` | Open the site or API docs from a second terminal |
+| `ir test -q` | Run pytest, optionally followed by a test path |
+| `ir lint` | Run Ruff checks |
+| `ir stop` | Stop Compose, preserving the data volume |
+
+For a fresh installation follow the boundary download and indexing steps
+below before serving. Commands run from the project root. The launcher needs
+`python` on Windows or `python3` on Linux. It uses the native interpreter
+inside the project's .venv first, then an activated VIRTUAL_ENV. Keep separate
+checkouts and environments for each OS. No global profile or PATH edits.
+PowerShell uses RemoteSigned for this terminal process only. Bash loads
+scripts/ir.sh as its interactive startup file. No Make installation is required.
+Without the workspace profile, run `python scripts/ir.py help` from the root
+(use `python3` on Linux). Browser commands also print the URL for headless hosts.
+
 ## Run Reuters Archive locally
 
 From the repository root, activate the project environment. Use the existing

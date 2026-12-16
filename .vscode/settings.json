@@ -1,0 +1,16 @@
+{
+    "terminal.integrated.profiles.windows": {
+        "Reuters PowerShell": {
+            "path": "powershell.exe",
+            "args": ["-NoProfile", "-NoExit", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}\\scripts\\ir.ps1"]
+        }
+    },
+    "terminal.integrated.defaultProfile.windows": "Reuters PowerShell",
+    "terminal.integrated.profiles.linux": {
+        "Reuters Bash": {
+            "path": "/bin/bash",
+            "args": ["--init-file", "${workspaceFolder}/scripts/ir.sh"]
+        }
+    },
+    "terminal.integrated.defaultProfile.linux": "Reuters Bash"
+}
