@@ -33,6 +33,14 @@ native desktop test. Make was unavailable. Tested shell startup directly,
 not the VS Code GUI. Browser dispatch was mocked. Setup and Compose commands
 were not run during shortcut verification.
 
+Follow-up: `ir open` now runs Compose, waits for the archive and requests
+the browser. It replaces the separate services and serve commands. Verified
+HTTP 200 on /openapi.json and / on Windows with a running Docker engine,
+substituting an HTTP check for browser launch. Cold Docker Desktop startup
+and server reuse were mocked. Three tests passed on both Windows
+(`python -m pytest -q tests/test_ir.py`) and Ubuntu WSL
+(`python3 -m unittest discover -s tests -p test_ir.py`). Ruff passed.
+
 ## Phase 02
 
 - [x] 02 — AGENTS.md and Project Organization

@@ -12,15 +12,17 @@ system. Bare `test` and `help` retain their shell meanings.
 | Command | Action |
 |---|---|
 | `ir setup` | First installation using the current Python 3.10+ and scripts/setup.py |
-| `ir services` | Start Docker Compose and wait for Elasticsearch |
+| `ir open` | Start Docker Compose, wait for Elasticsearch, serve the archive and open the browser |
 | `ir check` | Check the environment and Elasticsearch |
-| `ir serve` | Serve the archive on localhost port 8000 until Ctrl+C |
-| `ir open` / `ir docs` | Open the site or API docs from a second terminal |
+| `ir docs` | Open API docs from a second terminal |
 | `ir test -q` | Run pytest, optionally followed by a test path |
 | `ir lint` | Run Ruff checks |
 | `ir stop` | Stop Compose, preserving the data volume |
 
-For a fresh installation follow the boundary download and indexing steps
+Keep the serving terminal open. Press Ctrl+C there before `ir stop`.
+Repeating `ir open` reuses the running site. If the engine is offline,
+the launcher tries Docker Desktop. On Linux with standalone Docker Engine,
+start the daemon first. For a fresh installation follow the boundary download and indexing steps
 below before serving. Commands run from the project root. The launcher needs
 `python` on Windows or `python3` on Linux. It uses the native interpreter
 inside the project's .venv first, then an activated VIRTUAL_ENV. Keep separate
@@ -205,7 +207,7 @@ docker compose up -d --wait
 .venv/bin/python scripts/check_environment.py
 ```
 
-Alternatively use `make setup` and `make services`.
+Alternatively use `make setup` and, once indexed, `make open`.
 The setup script installs dependencies and the spaCy English large model into a project-local virtual environment.
 The first call to the semantic encoder downloads pretrained MiniLM weights into the Hugging Face cache.
 
