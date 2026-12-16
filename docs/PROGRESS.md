@@ -163,7 +163,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
   - [ ] Manually judge each unique query/article pair from 0 (irrelevant) through 1 (partial) to 2 (fully relevant).
   - [ ] 11-E — Compare A (BM25), B (BM25 + semantic), C (BM25 + recency + localization) and D (all four).
 
-**Status** Evaluation implementation accepted. Task 6 remains incomplete. Human temporal annotations (0/50), relevance judgments (0/573), final temporal and retrieval metrics and error analysis remain pending.
+**Status** Evaluation implementation accepted. Task 6 remains incomplete. Manual review of the 50 selected articles is complete. Relevance judgments (0/573), retrieval metrics and error analysis remain pending.
 
 **Acceptance** Report Precision@10, MAP and nDCG@10 for each variant. Explain D’s gains and losses against A and analyze three failed queries.
 
@@ -171,7 +171,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 - **Tests and results** 500 unique articles, TP 275, FP 120, FN 296. Precision / recall / F1 were 69.62% / 48.16% / 56.94% micro and 34.95% / 36.61% / 34.80% article macro. 21 geographic and related tests and repository Ruff passed. Index counters unchanged.
 - **Known limitations** PLACES captures editorial subjects. Historical labels can lack modern equivalents. Undefined article scores count as zero.
 
-- **11-B** [Manual workflow](handoffs/phase-11.md#annotation-guide) and [CSV](../evaluation/temporal_annotations.csv). Both new notebook cells ran. Verified 50 unique NEWIDs (seed 1102), full local reading copy and pending review gate. 188 tests and repository Ruff passed. No temporal results until manual review is complete.
+- **11-B** [Manual workflow](handoffs/phase-11.md#annotation-guide) and [CSV](../evaluation/temporal_annotations.csv). Manually reviewed 71 expressions in 50 selected short articles. Detection F1 was 98.57% on this set only. See the [review limitations](handoffs/phase-11.md#temporal-review-update).
 
 - **11-C** The user approved the [bonus profile](../evaluation/ranking_freeze.json) before retrieval in bcaba21. All 12 training lists reproduced. No optional manual grades (0/29) or quantitative calibration comparison.
 - **11-D** [Notebook 11](../notebooks/11_retrieval_evaluation.ipynb) returned 1,160 ranked hits across 58 applicable lists. Q5 A/B were empty. The [judgment CSV](../evaluation/relevance_judgments.csv) has 573 pairs across 570 NEWIDs. [Execution record](handoffs/phase-11.md#held-out-run).

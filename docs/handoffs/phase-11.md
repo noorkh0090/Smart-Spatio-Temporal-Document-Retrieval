@@ -490,3 +490,21 @@ In the Windows project environment, with HF_HUB_OFFLINE=1, ran
 The local production UUID btb4VvUDSxqxHk4TJzod5w, 21,578 documents,
 max sequence and both checkpoints 21,577, and zero primary indexing and
 deletion counters were unchanged. Codex assisted with integration checks.
+
+## Temporal review update
+
+This supersedes the seed 1102 sample and pending status above. The reviewer
+confirmed manual review of all 50 articles and their proposed answers.
+AI assisted with selection and drafting. The comparison included indexed
+predictions and article 2208 was revised after comparison. This was not
+blind annotation. The fixed NEWIDs in src/temporal_evaluation.py select short
+Reuters-21578, Distribution 1.0 articles with explicit dates. Results cannot
+be generalized to the corpus.
+
+Both temporal cells ran in the project Python environment. Of 71 reviewed
+expressions, 69 matched, two were missed and none were extra. Detection
+precision was 100%, recall 97.18% and F1 98.57%. Of 69 resolvable expressions,
+67 normalized correctly. Two intervals remained unresolved. The two missed
+phrases had unknown values. Reproduce with the last two code cells in
+notebook 10. Run python -m pytest -q tests/test_temporal_evaluation.py
+(12 passed). Ruff flagged SIM905, corrected by using a list of IDs.

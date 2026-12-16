@@ -1,14 +1,65 @@
-"""Blind Reuters annotation and article-level temporal expression matching."""
+"""Reuters annotation and article-level temporal expression matching."""
 
 import csv
-import random
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
 from elasticsearch import Elasticsearch
 
-ARTICLE_IDS = [str(i) for i in random.Random(1102).sample(range(1, 21579), 50)]
+# Fixed review set of short articles containing explicit dates.
+ARTICLE_IDS = [
+    "3772",
+    "8768",
+    "9548",
+    "12514",
+    "15553",
+    "6029",
+    "9284",
+    "12297",
+    "19686",
+    "5736",
+    "6120",
+    "6661",
+    "8266",
+    "12155",
+    "13016",
+    "16288",
+    "19186",
+    "3377",
+    "10085",
+    "6900",
+    "15959",
+    "19634",
+    "4362",
+    "7317",
+    "18615",
+    "4817",
+    "7363",
+    "15278",
+    "7636",
+    "16674",
+    "1526",
+    "2577",
+    "12004",
+    "12242",
+    "13713",
+    "19700",
+    "15037",
+    "17016",
+    "11410",
+    "13226",
+    "15778",
+    "18406",
+    "19404",
+    "2208",
+    "3378",
+    "19166",
+    "3945",
+    "4178",
+    "17989",
+    "18195",
+]
 FIELDS = [
     "article_id",
     "status",

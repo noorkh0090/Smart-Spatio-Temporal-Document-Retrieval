@@ -1,51 +1,72 @@
 article_id,status,expression,expected_value,range_start,range_end,precision,notes
-12031,pending,,,,,,
-4322,pending,,,,,,
-21469,pending,,,,,,
-19731,pending,,,,,,
-16989,pending,,,,,,
-13577,pending,,,,,,
-13802,pending,,,,,,
-5257,pending,,,,,,
-6393,pending,,,,,,
-9407,pending,,,,,,
-5527,pending,,,,,,
-8246,pending,,,,,,
-20409,pending,,,,,,
-17567,pending,,,,,,
-15095,pending,,,,,,
-9816,pending,,,,,,
-16341,pending,,,,,,
-2557,pending,,,,,,
-8530,pending,,,,,,
-3828,pending,,,,,,
-9232,pending,,,,,,
-18841,pending,,,,,,
-6523,pending,,,,,,
-3475,pending,,,,,,
-3910,pending,,,,,,
-1994,pending,,,,,,
-1164,pending,,,,,,
-20248,pending,,,,,,
-17135,pending,,,,,,
-9664,pending,,,,,,
-20904,pending,,,,,,
-7796,pending,,,,,,
-6739,pending,,,,,,
-18950,pending,,,,,,
-16830,pending,,,,,,
-13696,pending,,,,,,
-16116,pending,,,,,,
-1194,pending,,,,,,
-18825,pending,,,,,,
-12231,pending,,,,,,
-16551,pending,,,,,,
-5843,pending,,,,,,
-17677,pending,,,,,,
-15167,pending,,,,,,
-206,pending,,,,,,
-3148,pending,,,,,,
-17477,pending,,,,,,
-5104,pending,,,,,,
-3813,pending,,,,,,
-16620,pending,,,,,,
+3772,done,April 17,1987-04-17,,,day,Manually reviewed
+3772,done,April Three,1987-04-03,,,day,Manually reviewed
+8768,done,April 18,1987-04-18,,,day,Manually reviewed
+8768,done,June one,1987-06-01,,,day,Manually reviewed
+9548,done,April 1,1987-04-01,,,day,Manually reviewed
+12514,done,April 1,1987-04-01,,,day,Manually reviewed
+15553,done,May 15,1987-05-15,,,day,Manually reviewed
+6029,done,March 17,1987-03-17,,,day,Manually reviewed
+9284,done,April 21,1987-04-21,,,day,Manually reviewed
+9284,done,April Seven,1987-04-07,,,day,Manually reviewed
+12297,done,April 2,1987-04-02,,,day,Manually reviewed
+19686,done,July 15,1987-07-15,,,day,Manually reviewed
+5736,done,March 16,1987-03-16,,,day,Manually reviewed
+6120,done,April Nine,1987-04-09,,,day,Manually reviewed
+6120,done,March 27,1987-03-27,,,day,Manually reviewed
+6661,done,April 17,1987-04-17,,,day,Manually reviewed
+6661,done,April three,1987-04-03,,,day,Manually reviewed
+8266,done,March 20,1987-03-20,,,day,Manually reviewed
+12155,done,April 10,1987-04-10,,,day,Manually reviewed
+12155,done,today,1987-04-01,,,day,Manually reviewed
+13016,done,APril 24,1987-04-24,,,day,Manually reviewed
+13016,done,May 18,1987-05-18,,,day,Manually reviewed
+16288,done,April 17,1987-04-17,,,day,Manually reviewed
+16288,done,May One,1987-05-01,,,day,Manually reviewed
+19186,done,August One,1987-08-01,,,day,Manually reviewed
+19186,done,July 17,1987-07-17,,,day,Manually reviewed
+3377,done,March 7,1987-03-07,,,day,Manually reviewed
+10085,done,April 30,1987-04-30,,,day,Manually reviewed
+10085,done,April Six,1987-04-06,,,day,Manually reviewed
+6900,done,April 12,1987-04-12,,,day,Manually reviewed
+15959,done,April 24,1987-04-24,,,day,Manually reviewed
+15959,done,June one,1987-06-01,,,day,Manually reviewed
+19634,done,July 15,1987-07-15,,,day,Manually reviewed
+4362,done,March 17,1987-03-17,,,day,Manually reviewed
+7317,done,April 20,1987-04-20,,,day,Manually reviewed
+7317,done,April Six,1987-04-06,,,day,Manually reviewed
+18615,done,July 28,1987-07-28,,,day,Manually reviewed
+4817,done,March 31,1987-03-31,,,day,Manually reviewed
+7363,done,April 15,1987-04-15,,,day,Manually reviewed
+7363,done,April one,1987-04-01,,,day,Manually reviewed
+15278,done,April 21,1987-04-21,,,day,Manually reviewed
+7636,done,April 28,1987-04-28,,,day,Manually reviewed
+7636,done,April Three,1987-04-03,,,day,Manually reviewed
+16674,done,1981,1981,,,year,Manually reviewed
+16674,done,May 15,1987-05-15,,,day,Manually reviewed
+1526,done,April 21,1987-04-21,,,day,Manually reviewed
+2577,done,March 16,1987-03-16,,,day,Manually reviewed
+12004,done,today through June 30,,1987-04-01,1987-06-30,range,Manually reviewed
+12242,done,May 29,1987-05-29,,,day,Manually reviewed
+13713,done,April 20,1987-04-20,,,day,Manually reviewed
+13713,done,this summer,,,,unknown,Manually reviewed
+19700,done,July 14,1987-07-14,,,day,Manually reviewed
+19700,done,July one,1987-07-01,,,day,Manually reviewed
+15037,done,April 10,1987-04-10,,,day,Manually reviewed
+17016,done,May 21,1987-05-21,,,day,Manually reviewed
+17016,done,May seven,1987-05-07,,,day,Manually reviewed
+17016,done,last year,1986,,,year,Manually reviewed
+11410,done,April 29,1987-04-29,,,day,Manually reviewed
+13226,done,April 13,1987-04-13,,,day,Manually reviewed
+15778,done,July 1,1987-07-01,,,day,Manually reviewed
+18406,done,June 16,1987-06-16,,,day,Manually reviewed
+19404,done,June 17,1987-06-17,,,day,Manually reviewed
+2208,done,FEBRUARY,1987-02,,,month,Manually reviewed
+2208,done,a year earlier,,,,unknown,Manually reviewed
+2208,done,the four weeks ended February 28,,1987-02-01,1987-02-28,range,Manually reviewed
+3378,done,January 14,1987-01-14,,,day,Manually reviewed
+19166,done,July 15,1987-07-15,,,day,Manually reviewed
+3945,done,"May 1, 1987",1987-05-01,,,day,Manually reviewed
+4178,done,March 16,1987-03-16,,,day,Manually reviewed
+17989,done,June 16,1987-06-16,,,day,Manually reviewed
+18195,done,September 30,1987-09-30,,,day,Manually reviewed
