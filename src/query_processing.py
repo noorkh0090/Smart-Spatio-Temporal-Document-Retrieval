@@ -9,9 +9,7 @@ from src.temporal import extract_temporal_expressions
 
 
 def process_query(
-    query: tuple[str | None, str | None, str | None],
-    *,
-    reference_date: date | str | None = None,
+    query: tuple[str | None, str | None, str | None], *, reference_date: date | str | None = None
 ) -> dict:
     """Keep supplied inputs even when detection fails. Never default to today."""
     text, time, place = ((part or "").strip() for part in query)

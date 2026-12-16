@@ -45,13 +45,7 @@ def test_empty_and_centroid_only():
 
 def test_micro_and_article_macro():
     result = evaluate(
-        [
-            ({"US", "CA"}, {"US", "GB", "FR"}),
-            ({"US"}, {"US"}),
-            (set(), {"FR"}),
-            ({"JP"}, set()),
-            (set(), set()),
-        ]
+        [({"US", "CA"}, {"US", "GB", "FR"}), ({"US"}, {"US"}), (set(), {"FR"}), ({"JP"}, set()), (set(), set())]
     )
     assert result["counts"] == (2, 3, 2)
     assert result["micro"] == pytest.approx((2 / 5, 2 / 4, 4 / 9))
@@ -63,9 +57,7 @@ def test_micro_and_article_macro():
 def test_sample_reproducible_and_missing_id_fails():
     es = Mock()
     es.count.return_value = {"count": 21578}
-    es.mget.side_effect = lambda ids, **kw: {
-        "docs": [{"_source": {"id": i}} for i in ids]
-    }
+    es.mget.side_effect = lambda ids, **kw: {"docs": [{"_source": {"id": i}} for i in ids]}
     sample = sample_articles(es)
     assert len(sample) == len({a["id"] for a in sample}) == 500
     assert sample_articles(es) == sample

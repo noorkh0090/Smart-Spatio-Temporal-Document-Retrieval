@@ -117,3 +117,103 @@ pdftotext -layout -f 11 -l 12 docs/Presentation.pdf -
 HF_HUB_OFFLINE=1 .venv/bin/python -m pytest -q tests/test_retrieval_evaluation.py tests/test_error_analysis.py tests/test_temporal_evaluation.py tests/test_geographic_evaluation.py tests/test_hybrid.py tests/test_decay.py
 git diff --cached --check
 ```
+
+## Cross-project code review against 5dc303c
+
+AI-assisted Python refactoring reused existing modules and dependencies.
+Temporal normalization shares one seven-field constructor and one month
+resolution path. Ordered spans now need just the previous accepted end.
+Batch extraction uses the existing chunking utility and restores title/body
+positions for blank fields. Geographic lookups reuse normalized keys without
+losing repeated mentions. Search and analytics simplify nested query construction.
+Judgment validation streams CSV rows while retaining the header-only guard.
+
+Physical lines including comments and blanks fell from 3,216 to 2,798 for
+application Python and scripts, and from 2,740 to 2,366 for tests. The total
+including notebook code, HTML, shell wrappers and Makefile fell from 7,276
+to 6,484. This includes compact wrapping at 112 columns. Normalized byte size
+fell 3.61%. Eight Python modules changed logic. The other Python edits
+preserve the parsed syntax trees, including all test assertions.
+
+Windows checks from the root in the existing environment with cached models used the following commands.
+
+```powershell
+$env:HF_HUB_OFFLINE='1'
+$env:OMP_NUM_THREADS='2'
+$env:PYTHONDONTWRITEBYTECODE='1'
+$env:RUFF_NO_CACHE='true'
+.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider
+.\.venv\Scripts\ruff.exe check --no-cache
+git diff --check
+```
+
+Both suites passed all 209 tests with the same six deprecation warnings
+(41.85 s before, 49.13 s after). Ruff and Git whitespace checks passed.
+
+Additional in-memory comparisons used the original modules from Git and
+the same local index. All parsed articles, extraction for the first 40,
+540 month cases, the 50 temporal and 500 geographic evaluation cases, 573
+grades and the frozen ranking replay agreed. No bulk rebuild or full
+re-extraction. Final warm medians in seconds, alternating order on the same
+machine with two OpenMP threads are shown below.
+
+| Work | Runs per version | Original | Revised |
+|---|---:|---:|---:|
+| Parse first 250 | 8 | 0.1381 | 0.1395 |
+| Extract first 40 | 8 | 1.8363 | 1.8053 |
+| Timeline, top names, location counts and typo completion | 16 | 0.0436 | 0.0443 |
+| All 15 queries across A through D | 8 | 1.9644 | 1.8895 |
+
+All result objects matched, including hit scores and breakdowns. Timings
+varied between rounds and ranges overlapped in each comparison. These
+observations cannot guarantee unchanged latency on every workload or OS.
+
+### Second refactoring pass
+
+Codex reused Python, the existing Elasticsearch helpers and unittest.mock.
+Shared date patterns, ordered deduplication, earlier exits for unambiguous
+places and a common script_score builder reduced repetition. Tests now use
+smaller fixtures and grouped cases. All test function names remain present.
+Compared the 14 expanded bulk actions from three changed fixtures against
+Git, including their target indices, IDs and sources. All matched.
+
+| Physical lines | Original | First pass | Second pass |
+|---|---:|---:|---:|
+| Application and script Python | 3,216 | 2,798 | 2,647 |
+| Tests | 2,740 | 2,366 | 2,198 |
+| Notebook code, web, wrappers and Makefile | 1,320 | 1,320 | 1,320 |
+| Total | 7,276 | 6,484 | 6,165 |
+
+The second pass removed 319 more lines. Both passes together saved 15.27%
+of physical lines, including wrapping, and 5.28% of bytes after normalizing
+line endings. No dependencies or files added or removed.
+
+With the environment above, the first run had 185 passes, 12 failures and
+12 setup errors while Elasticsearch was offline. The isolated unit check
+passed 181 tests. Once the local service returned with 21,578 articles,
+the full rerun passed all 209 tests in 63.48 s with six deprecation warnings.
+Ruff and the whitespace check passed. Repeat from the repository root.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --ignore=tests/integration --tb=short
+.\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --tb=short
+.\.venv\Scripts\ruff.exe check --no-cache
+git diff --check
+```
+
+Compared with 5dc303c in memory, all 21,578 parsed records and statistics,
+540 date cases, both extraction evaluations, all 573 grades, the ordered
+checksum and 1,160 search hits including scores agreed. Repeated warm
+comparisons on Windows gave the following medians in seconds.
+
+| Work | Runs per version | Original | Second pass |
+|---|---:|---:|---:|
+| Parse first 250 | 8 | 0.1295 | 0.1311 |
+| Extract first 40 | 10 | 1.9062 | 1.8791 |
+| Analytics and typo completion | 12 | 0.0412 | 0.0416 |
+| All 15 queries across A through D | 6 | 1.8732 | 1.7691 |
+
+Timing ranges overlapped. An earlier six-run extraction comparison during
+service recovery was slower (2.3513 to 2.7884 s). The ten-run repeat after
+recovery did not reproduce the slowdown. No full corpus re-extraction,
+notebook execution or cross-platform timing check in this pass.

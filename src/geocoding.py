@@ -2,7 +2,6 @@
 
 import json
 import logging
-import math
 import re
 import sqlite3
 from collections import Counter
@@ -56,15 +55,10 @@ def _clean_query(text: str) -> str:
 
 
 def _valid_coordinates(latitude: float | None, longitude: float | None) -> bool:
+    # Chained bounds also reject infinities and NaN. bool is an int subclass.
     return (
-        isinstance(latitude, (int, float))
-        and isinstance(longitude, (int, float))
-        and not isinstance(latitude, bool)
-        and not isinstance(longitude, bool)
-        and math.isfinite(latitude)
-        and math.isfinite(longitude)
-        and -90 <= latitude <= 90
-        and -180 <= longitude <= 180
+        isinstance(latitude, (int, float)) and not isinstance(latitude, bool) and -90 <= latitude <= 90
+        and isinstance(longitude, (int, float)) and not isinstance(longitude, bool) and -180 <= longitude <= 180
     )
 
 
@@ -78,14 +72,14 @@ def _country_metadata() -> tuple[set[str], dict[str, str]]:
         rows = atlas._db.connection.execute(
             "SELECT c.alpha2, cn.normalized_name FROM country_name cn "
             "JOIN country c ON c.id = cn.country_id"
-        ).fetchall()
+        )
         for alpha2, norm in rows:
             if norm and len(norm) >= 4:
                 aliases.setdefault(norm, set()).add(alpha2.upper())
         for row in atlas._places()[0].execute(
             "SELECT country, name, english FROM place "
             "WHERE code LIKE 'A.PCL%' OR code = 'A.TERR'"
-        ).fetchall():
+        ):
             code = (row["country"] or "").upper()
             if not code:
                 continue
@@ -98,25 +92,16 @@ def _country_metadata() -> tuple[set[str], dict[str, str]]:
 
 
 def _valid_country(country: str | None) -> bool:
-    if country is None:
-        return True
-    iso_codes, _ = _country_metadata()
-    return len(country) == 2 and country.upper() in iso_codes
+    return country is None or (len(country) == 2 and country.upper() in _country_metadata()[0])
 
 
 def _classify(code: str) -> tuple[str, CoordinateBasis] | None:
     if code.startswith("A.PCL") or code == "A.TERR":
         return "country", "country_representative"
-    if code == "A.ADM1":
-        return "admin1", "admin_region"
     if code.startswith("A.ADM"):
-        return "admin2", "admin_region"
-    if code == "P.PPLC":
-        return "capital", "city"
-    if code == "P.PPLX":
-        return "neighborhood", "city"
+        return ("admin1" if code == "A.ADM1" else "admin2"), "admin_region"
     if code.startswith("P.PPL"):
-        return "city", "city"
+        return {"P.PPLC": "capital", "P.PPLX": "neighborhood"}.get(code, "city"), "city"
     if code.startswith(("H.CNL", "S.")) or code in {"H.DAM", "L.PRK"}:
         return "landmark", "landmark"
     if code.startswith(("H.", "T.", "L.")):
@@ -127,12 +112,7 @@ def _classify(code: str) -> tuple[str, CoordinateBasis] | None:
 def _add_candidate(
     candidates: list[dict],
     seen: set[tuple[str, str | None, float, float]],
-    name: str,
-    code: str,
-    cc: str,
-    lat: float,
-    lon: float,
-    pop: int | None,
+    name: str, code: str, cc: str, lat: float, lon: float, pop: int | None,
 ) -> None:
     classified = _classify(code)
     if classified is None or not _valid_coordinates(lat, lon):
@@ -170,7 +150,8 @@ def _lookup_candidates(atlas: Atlas, text: str, label: GeographicLabel) -> list[
             (country_code,),
         ).fetchone()
         if pcl:
-            _add_candidate(candidates, seen, pcl["name"], pcl["code"], pcl["country"], pcl["latitude"], pcl["longitude"], pcl["population"])
+            # SELECT columns follow the candidate arguments above.
+            _add_candidate(candidates, seen, *pcl)
 
     for p in atlas.search_places(cleaned, limit=50):
         name_match = normalize_name(p.name) == key
@@ -180,7 +161,10 @@ def _lookup_candidates(atlas: Atlas, text: str, label: GeographicLabel) -> list[
             continue
         if p.feature_code == "P.PPL" and (p.population or 0) < _MIN_CITY_POP:
             continue
-        _add_candidate(candidates, seen, p.name, p.feature_code, p.country_code, p.coordinates.latitude, p.coordinates.longitude, p.population)
+        _add_candidate(
+            candidates, seen, p.name, p.feature_code, p.country_code,
+            p.coordinates.latitude, p.coordinates.longitude, p.population,
+        )
 
     if label == "FAC":
         return [c for c in candidates if c["kind"] == "landmark"]
@@ -191,18 +175,18 @@ def _lookup_candidates(atlas: Atlas, text: str, label: GeographicLabel) -> list[
             or (c["kind"] == "city" and (c["population"] or 0) >= 50_000)
         ]
     gpe = [c for c in candidates if c["kind"] in {"country", "admin1", "admin2", "capital", "city", "neighborhood"}]
-    return gpe if gpe else [c for c in candidates if c["kind"] == "natural_feature"]
+    return gpe or [c for c in candidates if c["kind"] == "natural_feature"]
+
+
+def _mention_key(mention: GeographicMention) -> tuple[str, GeographicLabel]:
+    return normalize_name(_clean_query(mention["text"])), mention["label"]
 
 
 def _load_candidates(
-    mentions: Sequence[GeographicMention], cache_path: str | Path | None
+    distinct: dict[tuple[str, GeographicLabel], str], cache_path: str | Path | None
 ) -> dict[tuple[str, GeographicLabel], list[dict]]:
     path = Path(cache_path) if cache_path is not None else DEFAULT_CACHE_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
-    distinct: dict[tuple[str, GeographicLabel], str] = {}
-    for mention in mentions:
-        distinct.setdefault((normalize_name(_clean_query(mention["text"])), mention["label"]), mention["text"])
-
     results: dict[tuple[str, GeographicLabel], list[dict]] = {}
     misses: list[tuple[str, GeographicLabel, str]] = []
     with closing(sqlite3.connect(path)) as conn:
@@ -238,7 +222,7 @@ def _load_candidates(
 
 
 def _context_scores(
-    mentions: Sequence[GeographicMention],
+    keys: Sequence[tuple[str, GeographicLabel]],
     candidate_map: dict[tuple[str, GeographicLabel], list[dict]],
     context: str,
 ) -> Counter[str]:
@@ -252,8 +236,7 @@ def _context_scores(
         code = _ACRONYMS.get(token.casefold()) or ("US" if token == "US" else None)
         if code:
             scores[code] += 2
-    for mention in mentions:
-        key = (normalize_name(_clean_query(mention["text"])), mention["label"])
+    for key in keys:
         codes = {c["country"] for c in candidate_map.get(key, []) if c["country"]}
         if len(codes) == 1:
             scores[next(iter(codes))] += 1
@@ -283,54 +266,42 @@ def _select_candidate(
     if not candidates:
         return None
 
-    if (
-        normalize_name(mention["text"]) == "georgia"
-        and re.search(r"\bTbilisi\b", context, flags=re.IGNORECASE)
-    ):
+    text = mention["text"]
+    if normalize_name(text) == "georgia" and re.search(r"\bTbilisi\b", context, re.IGNORECASE):
         georgia = [c for c in candidates if c["country"] == "GE"]
         if len(georgia) == 1:
             return georgia[0]
 
-    if hint := _type_hint(mention["text"], context):
-        hinted = [
-            c for c in candidates
-            if (c["kind"] in {"capital", "city"} if hint == "city" else c["kind"] == hint)
-        ]
-        if len(hinted) == 1:
-            return hinted[0]
-        if hinted:
-            candidates = hinted
+    if hint := _type_hint(text, context):
+        kinds = {"city", "capital"} if hint == "city" else {hint}
+        candidates = [c for c in candidates if c["kind"] in kinds] or candidates
+    if len(candidates) == 1:
+        return candidates[0]
 
     # Exclude this mention's own country/alias vote so ambiguous places (e.g. Georgia) cannot self-confirm.
-    cleaned = _clean_query(mention["text"])
-    norm_key = normalize_name(cleaned)
+    cleaned = _clean_query(text)
     _, aliases = _country_metadata()
     scores = article_scores.copy()
     own_codes = {c["country"] for c in candidates if c["country"]}
     if len(own_codes) == 1:
-        own = next(iter(own_codes))
-        scores[own] = max(0, scores[own] - 1)
-    if norm_key in aliases:
-        scores[aliases[norm_key]] = max(0, scores[aliases[norm_key]] - 2)
-    if own_acr := _ACRONYMS.get(cleaned.casefold()):
-        scores[own_acr] = max(0, scores[own_acr] - 2)
+        scores[next(iter(own_codes))] -= 1
+    for code in (aliases.get(normalize_name(cleaned)), _ACRONYMS.get(cleaned.casefold())):
+        if code:
+            scores[code] -= 2
 
-    if scores and (top := max(scores.values())) > 0:
-        winners = [code for code, score in scores.items() if score == top]
-        if len(winners) == 1:
-            matching = [c for c in candidates if c["country"] == winners[0]]
-            if len(matching) == 1:
-                return matching[0]
-            if matching:
-                candidates = matching
-
-    if len(candidates) == 1:
-        return candidates[0]
+    # Only a unique positive winner can narrow the candidate list.
+    top = max(scores.values(), default=0)
+    winners = [code for code, score in scores.items() if score == top and top > 0]
+    if len(winners) == 1:
+        candidates = [c for c in candidates if c["country"] == winners[0]] or candidates
+        if len(candidates) == 1:
+            return candidates[0]
 
     if mention["label"] == "GPE":
         countries = [c for c in candidates if c["kind"] == "country"]
-        c_codes = {c["country"] for c in countries}
-        if len(countries) == 1 and not any(c["kind"] == "admin1" and c["country"] not in c_codes for c in candidates):
+        if len(countries) == 1 and not any(
+            c["kind"] == "admin1" and c["country"] != countries[0]["country"] for c in candidates
+        ):
             return countries[0]
     elif mention["label"] in {"LOC", "FAC"}:
         target = "natural_feature" if mention["label"] == "LOC" else "landmark"
@@ -363,7 +334,8 @@ def _select_candidate(
         second_pop = cities[1]["population"] or 0 if len(cities) > 1 else 0
         same_country = len({c["country"] for c in candidates if c["country"]}) == 1
         other_admin = any(c["kind"] in {"country", "admin1"} and c["country"] != lead["country"] for c in candidates)
-        if not other_admin and (same_country or (second_pop > 0 and (lead["population"] or 0) >= 10 * second_pop) or len(cities) == 1):
+        dominant = second_pop > 0 and (lead["population"] or 0) >= 10 * second_pop
+        if not other_admin and (same_country or dominant or len(cities) == 1):
             return lead
     return None
 
@@ -385,12 +357,16 @@ def geocode_mentions(
 
     mention_sources = sources or ("query",) * len(mentions)
     context = "\n".join((title, content, dateline, *(m["text"] for m in mentions)))
-    candidate_map = _load_candidates(mentions, cache_path)
-    article_scores = _context_scores(mentions, candidate_map, context)
+    # Look up each name once, but keep every occurrence when scoring the context.
+    keys = [_mention_key(m) for m in mentions]
+    distinct = {}
+    for key, mention in zip(keys, mentions, strict=True):
+        distinct.setdefault(key, mention["text"])
+    candidate_map = _load_candidates(distinct, cache_path)
+    article_scores = _context_scores(keys, candidate_map, context)
 
     records: list[Georeference] = []
-    for mention, source in zip(mentions, mention_sources, strict=True):
-        key = (normalize_name(_clean_query(mention["text"])), mention["label"])
+    for mention, source, key in zip(mentions, mention_sources, keys, strict=True):
         candidates = candidate_map.get(key, [])
         selected = _select_candidate(mention, candidates, article_scores, context)
         pool = [selected] if selected is not None else candidates

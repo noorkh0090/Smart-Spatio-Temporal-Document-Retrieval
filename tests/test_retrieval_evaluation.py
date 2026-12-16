@@ -50,20 +50,10 @@ def test_gate_and_snapshot(tmp_path, monkeypatch):
         freeze.write_text(json.dumps({**evidence, **change}))
         assert ev.approved_settings(folder) is None
     freeze.write_text(
-        json.dumps(
-            {
-                **evidence,
-                "profile": "wide",
-                "settings": {**PROFILES["wide"], "reward_all": True},
-            }
-        )
+        json.dumps({**evidence, "profile": "wide", "settings": {**PROFILES["wide"], "reward_all": True}})
     )
     assert ev.approved_settings(folder) is None
-    freeze.write_text(
-        json.dumps(
-            {**evidence, "settings": {**record["settings"], "reward_all": False}}
-        )
-    )
+    freeze.write_text(json.dumps({**evidence, "settings": {**record["settings"], "reward_all": False}}))
     with pytest.raises(ValueError, match="settings"):
         ev.approved_settings(folder)
     fixture("0")
@@ -93,14 +83,8 @@ def test_synthetic_retrieval_calls(monkeypatch):
     from src import query_processing, search
 
     monkeypatch.setattr(ev, "QUERIES", {"example": ("sample", "", "")})
-    process = Mock(
-        return_value={"text": "sample", "temporal_expressions": [], "georeferences": []}
-    )
-    hybrid = Mock(
-        return_value=[
-            {"id": key, "score": 0.2, "scores": {"lexical": 0.2}} for key in ("9", "2")
-        ]
-    )
+    process = Mock(return_value={"text": "sample", "temporal_expressions": [], "georeferences": []})
+    hybrid = Mock(return_value=[{"id": key, "score": 0.2, "scores": {"lexical": 0.2}} for key in ("9", "2")])
     monkeypatch.setattr(query_processing, "process_query", process)
     monkeypatch.setattr(search, "hybrid_search", hybrid)
     options = {**PROFILES["text"], "reward_all": True}
@@ -118,16 +102,8 @@ def test_pool_blind_reader_and_preserved_grades(tmp_path):
     pairs = ev.pool({"Q1": ranks, "Q2": ranks})
     assert pairs == [("Q1", "2"), ("Q1", "9"), ("Q2", "2"), ("Q2", "9")]
     es = Mock()
-    article = {
-        "date": "1987-01-01",
-        "dateline": "CITY",
-        "title": "Title",
-        "content": "x" * 400,
-        "score": 0.234,
-    }
-    es.mget.return_value = {
-        "docs": [{"_id": i, "_source": article} for i in ("2", "9")]
-    }
+    article = {"date": "1987-01-01", "dateline": "CITY", "title": "Title", "content": "x" * 400, "score": 0.234}
+    es.mget.return_value = {"docs": [{"_id": i, "_source": article} for i in ("2", "9")]}
     path = tmp_path / "reader.txt"
     ev.write_reader(es, path, pairs)
     text = path.read_text()
@@ -140,11 +116,7 @@ def test_pool_blind_reader_and_preserved_grades(tmp_path):
     path.write_text(data)
     assert ev.judgments(path, pairs) == {("Q1", "2"): 0}
     assert path.read_text() == data
-    for bad in (
-        data + "Q1,2,1,\n",
-        data.replace(",0,", ",3,"),
-        data.replace("Q2,9,,", ""),
-    ):
+    for bad in (data + "Q1,2,1,\n", data.replace(",0,", ",3,"), data.replace("Q2,9,,", "")):
         path.write_text(bad)
         with pytest.raises(ValueError):
             ev.judgments(path, pairs)
@@ -154,9 +126,7 @@ def test_known_metrics():
     # Two hits at ranks 1 and 3. A third relevant item occurs only in the pool.
     labels = {"a": 1, "b": 0, "c": 2, "d": 2}
     ideal = 3 + 3 / log2(3) + 1 / 2
-    assert ev.metrics(["a", "b", "c"], labels) == pytest.approx(
-        (0.2, (1 + 2 / 3) / 3, (1 + 3 / 2) / ideal)
-    )
+    assert ev.metrics(["a", "b", "c"], labels) == pytest.approx((0.2, (1 + 2 / 3) / 3, (1 + 3 / 2) / ideal))
     assert ev.metrics([], labels) == (0, 0, 0)
     assert ev.metrics(["b"], {"b": 0}) == (0, 0, 0)
     assert ev.metrics([], {}) == (0, 0, 0)
@@ -169,10 +139,7 @@ def test_cutoffs():
 
 
 def test_pending_and_comparable_queries():
-    runs = {
-        "Q1": {v: ["1"] for v in "ABCD"},
-        "Q5": {"A": [], "B": [], "C": ["2"], "D": ["2"]},
-    }
+    runs = {"Q1": {v: ["1"] for v in "ABCD"}, "Q5": {"A": [], "B": [], "C": ["2"], "D": ["2"]}}
     with pytest.raises(ValueError, match="Complete"):
         ev.evaluate(runs, {("Q1", "1"): 2})
     results = ev.evaluate(runs, {("Q1", "1"): 2, ("Q5", "2"): 1})

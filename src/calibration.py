@@ -30,21 +30,21 @@ def read_review(path: Path, pairs: set[tuple[str, str]]) -> dict:
                 writer.writerow([query, article, "", "", "", ""])
 
     grades = {}
-    seen = set()
+    remaining = set(pairs)
     with path.open(newline="", encoding="utf-8-sig") as stream:
         reader = csv.DictReader(stream)
         if reader.fieldnames != fields:
             raise ValueError(f"Expected columns {fields}")
         for row in reader:
             key = row["query_id"], row["article_id"]
-            if key in seen or key not in pairs or None in row or None in row.values():
+            if key not in remaining or None in row or None in row.values():
                 raise ValueError(f"Duplicate, unexpected or malformed row {key}")
-            seen.add(key)
+            remaining.remove(key)
             values = [row[k].strip() for k in DIMENSIONS]
             if any(v not in {"", "0", "1", "2"} for v in values):
                 raise ValueError(f"Expected blank or 0–2 for {key}")
             if all(values):
                 grades[key] = tuple(map(int, values))
-    if seen != pairs:
-        raise ValueError(f"Missing training pairs {pairs - seen}")
+    if remaining:
+        raise ValueError(f"Missing training pairs {remaining}")
     return grades

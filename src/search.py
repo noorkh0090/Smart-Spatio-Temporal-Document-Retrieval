@@ -19,23 +19,10 @@ def _hits(es, index, query, limit, *, fields=(), origin=None, breakdown=False):
     sort = [{"_score": "desc"}, {"id": "asc"}]
     if origin is not None:
         # Return the same spherical arc distance used by geo decay.
-        sort.append(
-            {
-                "_geo_distance": {
-                    "geopoint": origin,
-                    "unit": "km",
-                    "distance_type": "arc",
-                }
-            }
-        )
+        sort.append({"_geo_distance": {"geopoint": origin, "unit": "km", "distance_type": "arc"}})
     response = es.search(
-        index=index,
-        query=query,
-        size=limit,
-        sort=sort,
-        source=["title", *fields],
-        include_named_queries_score=breakdown,
-        allow_partial_search_results=False,
+        index=index, query=query, size=limit, sort=sort, source=["title", *fields],
+        include_named_queries_score=breakdown, allow_partial_search_results=False,
     )
     if response.get("timed_out"):
         raise TimeoutError("Incomplete search response")
@@ -60,33 +47,30 @@ def _lexical(text, reward_all=False):
     return {"bool": {"should": [base, bonus]}}
 
 
-def lexical_search(
-    es: Elasticsearch, query: dict, limit: int = 10, *, index="reuters21578"
-) -> list[dict]:
+def lexical_search(es: Elasticsearch, query: dict, limit: int = 10, *, index="reuters21578") -> list[dict]:
     """Return native BM25 scores, boosting title matches."""
     if not query["text"]:
         return []
     return _hits(es, index, _lexical(query["text"]), limit)
 
 
-def semantic_search(
-    es: Elasticsearch, query: dict, limit: int = 10, *, index="reuters21578"
-) -> list[dict]:
+def semantic_search(es: Elasticsearch, query: dict, limit: int = 10, *, index="reuters21578") -> list[dict]:
     """Exact cosine ranking. Subtract one from the raw ES score to recover cosine."""
     if not query["text"] or query["embedding"] is None:
         return []
     return _hits(es, index, _semantic(query["embedding"]), limit)
 
 
+def _script_score(query, source, **params):
+    script = {"source": source}
+    if params:
+        script["params"] = params
+    return {"script_score": {"query": query, "script": script}}
+
+
 def _semantic(vector):
-    scoring = {
-        "query": {"exists": {"field": "content_vector"}},
-        "script": {
-            "source": "cosineSimilarity(params.q, 'content_vector') + 1.0",
-            "params": {"q": vector},
-        },
-    }
-    return {"script_score": scoring}
+    exists = {"exists": {"field": "content_vector"}}
+    return _script_score(exists, "cosineSimilarity(params.q, 'content_vector') + 1.0", q=vector)
 
 
 def date_interval(expression: dict) -> tuple[date, date]:
@@ -119,12 +103,7 @@ def _resolved(records, sigma):
 
 
 def temporal_search(
-    es: Elasticsearch,
-    query: dict,
-    limit: int = 10,
-    *,
-    sigma_days=7,
-    index="reuters21578",
+    es: Elasticsearch, query: dict, limit: int = 10, *, sigma_days=7, index="reuters21578"
 ) -> list[dict]:
     """Score publication days by distance from an inclusive interval."""
     if not query["temporal_expression"]:
@@ -136,43 +115,24 @@ def _temporal(query, sigma_days):
     start, end = date_interval(_resolved(query["temporal_expressions"], sigma_days))
     half = (end - start).days / 2
     # Epoch days avoid penalizing late publication times on the final day.
-    params = {
-        "center": (start - date(1970, 1, 1)).days + half,
-        "offset": half,
-        "scale": float(sigma_days),
-        "decay": exp(-0.5),
-    }
-    scoring = {
-        "query": {"exists": {"field": "date"}},
-        "script": {
-            "source": "decayNumericGauss(params.center, params.scale, params.offset, "
-            "params.decay, doc['date'].value.toLocalDate().toEpochDay())",
-            "params": params,
-        },
-    }
-    return {"script_score": scoring}
+    script = (
+        "decayNumericGauss(params.center, params.scale, params.offset, "
+        "params.decay, doc['date'].value.toLocalDate().toEpochDay())"
+    )
+    return _script_score(
+        {"exists": {"field": "date"}}, script, center=(start - date(1970, 1, 1)).days + half,
+        offset=half, scale=float(sigma_days), decay=exp(-0.5),
+    )
 
 
 def spatial_search(
-    es: Elasticsearch,
-    query: dict,
-    limit: int = 10,
-    *,
-    sigma_km=500,
-    index="reuters21578",
+    es: Elasticsearch, query: dict, limit: int = 10, *, sigma_km=500, index="reuters21578"
 ) -> list[dict]:
     """Use article membership for countries and great-circle decay otherwise."""
     if not query["georeference"]:
         return []
     scoring, point = _spatial(query, sigma_km)
-    return _hits(
-        es,
-        index,
-        scoring,
-        limit,
-        fields=("date", "geopoint", "geopoint_source"),
-        origin=point,
-    )
+    return _hits(es, index, scoring, limit, fields=("date", "geopoint", "geopoint_source"), origin=point)
 
 
 @lru_cache(maxsize=16)
@@ -188,37 +148,22 @@ def _country_filter(code):
 
     # The generalized coastline can put coastal cities just offshore.
     nearby = polygon.buffer(0.05, quad_segs=2).intersection(box(-180, -90, 180, 90))
-    mention = {
-        "nested": {
-            "path": "georeferences",
-            "ignore_unmapped": True,
-            "query": {
-                "bool": {
-                    "filter": [
-                        {"term": {"georeferences.country": code}},
-                        {"term": {"georeferences.resolved": True}},
-                    ]
-                }
-            },
-        }
-    }
+    filters = [{"term": {"georeferences.country": code}}, {"term": {"georeferences.resolved": True}}]
+    nested = {"path": "georeferences", "ignore_unmapped": True, "query": {"bool": {"filter": filters}}}
+    mention = {"nested": nested}
     edge = {"bool": {"filter": [inside(nearby), mention]}}
-    return {
-        "bool": {
-            "should": [inside(polygon), edge],
-            "minimum_should_match": 1,
-            "must_not": {"term": {"geopoint_source": "country_centroid"}},
-        }
+    membership = {
+        "should": [inside(polygon), edge], "minimum_should_match": 1,
+        "must_not": {"term": {"geopoint_source": "country_centroid"}},
     }
+    return {"bool": membership}
 
 
 def _spatial(query, sigma_km):
     place = _resolved(query["georeferences"], sigma_km)
     point = place.get("location")
     membership = None
-    if place.get("coordinate_basis") == "country_representative" and place.get(
-        "country"
-    ):
+    if place.get("coordinate_basis") == "country_representative" and place.get("country"):
         boundary = _country_filter(place["country"])
         if boundary:
             membership = {"constant_score": {"filter": boundary}}
@@ -228,9 +173,7 @@ def _spatial(query, sigma_km):
         raise ValueError("Invalid query coordinates")
     scoring = {
         "query": {"exists": {"field": "geopoint"}},
-        "gauss": {
-            "geopoint": {"origin": point, "scale": f"{sigma_km}km", "decay": exp(-0.5)}
-        },
+        "gauss": {"geopoint": {"origin": point, "scale": f"{sigma_km}km", "decay": exp(-0.5)}},
         "boost_mode": "replace",
     }
     distance = {"function_score": scoring}
@@ -249,44 +192,26 @@ VARIANTS = {
 
 
 def hybrid_search(
-    es: Elasticsearch,
-    query: dict,
-    limit: int = 10,
-    *,
-    variant="D",
-    weights=None,
-    sigma_days=7,
-    sigma_km=500,
-    reward_all=True,
-    index="reuters21578",
+    es: Elasticsearch, query: dict, limit: int = 10, *, variant="D", weights=None,
+    sigma_days=7, sigma_km=500, reward_all=True, index="reuters21578",
 ) -> list[dict]:
     """Score all eligible documents. Empty or inapplicable variants return []."""
     if variant not in VARIANTS:
         raise ValueError("Expected variant A, B, C or D")
-    if any(
-        type(s) not in (int, float) or not isfinite(s) or s <= 0
-        for s in (sigma_days, sigma_km)
-    ):
+    if any(type(s) not in (int, float) or not isfinite(s) or s <= 0 for s in (sigma_days, sigma_km)):
         raise ValueError("Scales must be positive and finite")
     weights = DEFAULT_WEIGHTS if weights is None else weights
     if (
         not isinstance(weights, dict)
         or weights.keys() != DEFAULT_WEIGHTS.keys()
-        or any(
-            type(w) not in (int, float) or not isfinite(w) or w < 0
-            for w in weights.values()
-        )
+        or any(type(w) not in (int, float) or not isfinite(w) or w < 0 for w in weights.values())
     ):
         raise ValueError("Supply four finite nonnegative weights")
 
     signals = {}
     if query["text"]:
-        signals["lexical"] = {
-            "script_score": {
-                "query": _lexical(query["text"], reward_all),
-                "script": {"source": "_score / (_score + 10.0)"},
-            }
-        }
+        match = _lexical(query["text"], reward_all)
+        signals["lexical"] = _script_score(match, "_score / (_score + 10.0)")
         if query["embedding"] is None and "semantic" in VARIANTS[variant]:
             raise ValueError("Text requires a query embedding for this variant")
         signals["semantic"] = _semantic(query["embedding"])
@@ -309,26 +234,12 @@ def hybrid_search(
         if key == "semantic":
             factor /= 2
         named = {"bool": {"must": signals[key], "_name": key}}
-        clauses.append(
-            {
-                "function_score": {
-                    "query": named,
-                    "weight": factor,
-                    "boost_mode": "multiply",
-                }
-            }
-        )
+        weighted = {"query": named, "weight": factor, "boost_mode": "multiply"}
+        clauses.append({"function_score": weighted})
     hits = _hits(
-        es,
-        index,
-        {"bool": {"should": clauses}},
-        limit,
-        fields=("content", "date", "geopoint"),
-        breakdown=True,
+        es, index, {"bool": {"should": clauses}}, limit, fields=("content", "date", "geopoint"), breakdown=True
     )
     for hit in hits:
         raw = hit["scores"]
-        hit["scores"] = {
-            key: raw.get(key, 0.0) / (2 if key == "semantic" else 1) for key in active
-        }
+        hit["scores"] = {key: raw.get(key, 0.0) / (2 if key == "semantic" else 1) for key in active}
     return hits

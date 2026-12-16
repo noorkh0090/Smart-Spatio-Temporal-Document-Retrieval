@@ -17,9 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_final_mapping(tmp_path):
-    config = json.loads(
-        (ROOT / "config/index_mapping.json").read_text(encoding="utf-8")
-    )
+    config = json.loads((ROOT / "config/index_mapping.json").read_text(encoding="utf-8"))
     name = "reuters21578-test-" + uuid4().hex
     with Elasticsearch("http://127.0.0.1:9200") as es:
         assert es.info()["version"]["number"] == "8.15.5"
@@ -29,19 +27,10 @@ def test_final_mapping(tmp_path):
             assert mapping["dynamic"] == "strict"
             fields = mapping["properties"]
             assert {k: v["type"] for k, v in fields.items()} == {
-                "id": "keyword",
-                "temporal_expressions": "nested",
-                "georeferences": "nested",
-                "content_vector": "dense_vector",
-                "title": "text",
-                "content": "text",
-                "authors": "nested",
-                "date": "date",
-                "dateline": "text",
-                "places": "keyword",
-                "topics": "keyword",
-                "geopoint": "geo_point",
-                "geopoint_source": "keyword",
+                "id": "keyword", "temporal_expressions": "nested", "georeferences": "nested",
+                "content_vector": "dense_vector", "title": "text", "content": "text", "authors": "nested",
+                "date": "date", "dateline": "text", "places": "keyword", "topics": "keyword",
+                "geopoint": "geo_point", "geopoint_source": "keyword",
             }
             assert fields["date"]["format"] == "yyyy-MM-dd'T'HH:mm:ss"
             assert fields["authors"]["properties"] == {
@@ -60,17 +49,10 @@ def test_final_mapping(tmp_path):
                 return [item["token"] for item in result["tokens"]]
 
             sentence = "Showers continued throughout the week in <b>Bahia</b>"
-            assert tokens(fields["content"]["analyzer"], sentence) == [
-                "shower",
-                "continu",
-                "throughout",
-                "week",
-                "bahia",
-            ]
+            expected = ["shower", "continu", "throughout", "week", "bahia"]
+            assert tokens(fields["content"]["analyzer"], sentence) == expected
             word = "Internationalization"
-            assert tokens(prefix["analyzer"], word) == [
-                word[:n].lower() for n in range(3, 16)
-            ]
+            assert tokens(prefix["analyzer"], word) == [word[:n].lower() for n in range(3, 16)]
             assert tokens(prefix["search_analyzer"], word) == [word.lower()]
             with pytest.raises(BadRequestError):
                 es.index(index=name, document={"unknown": "reject"})
@@ -101,75 +83,33 @@ def test_final_mapping(tmp_path):
                 assert es.get(index=name, id=key)["_source"] == doc
 
             dates = docs[0]["temporal_expressions"]
-            assert {"1986", "1987-03", "1987-01-05", None} <= {
-                d["value"] for d in dates
-            }
-            assert any(
-                d["range_start"] == "1987-02-16" and d["range_end"] == "1987-02-22"
-                for d in dates
-            )
+            assert {"1986", "1987-03", "1987-01-05", None} <= {d["value"] for d in dates}
+            assert any(d["range_start"] == "1987-02-16" and d["range_end"] == "1987-02-22" for d in dates)
             places = [g for doc in docs for g in doc["georeferences"]]
             assert {g["source"] for g in places} == {"title", "content"}
-            assert {
-                "country_representative",
-                "admin_region",
-                "natural_feature",
-                None,
-            } <= {g["coordinate_basis"] for g in places}
+            assert {"country_representative", "admin_region", "natural_feature", None} <= {
+                g["coordinate_basis"] for g in places
+            }
             assert any(not g["resolved"] and g["location"] is None for g in places)
-            gulf = geocode_mentions(
-                [{"text": "Persian Gulf", "label": "LOC"}], cache_path=cache
-            )
+            gulf = geocode_mentions([{"text": "Persian Gulf", "label": "LOC"}], cache_path=cache)
             assert gulf[0]["country"] is None and gulf[0]["resolved"]
             es.index(index=name, id="probe", document={"georeferences": gulf})
             es.indices.refresh(index=name)
+            ranges = [
+                {"range": {"temporal_expressions.range_start": {"lte": "1987-02-22"}}},
+                {"range": {"temporal_expressions.range_end": {"gte": "1987-02-22"}}},
+            ]
+            nearby = {"distance": "1km", "georeferences.location": {"lat": -12, "lon": -42}}
             for path, condition in [
-                (
-                    "temporal_expressions",
-                    {
-                        "bool": {
-                            "filter": [
-                                {
-                                    "range": {
-                                        "temporal_expressions.range_start": {
-                                            "lte": "1987-02-22"
-                                        }
-                                    }
-                                },
-                                {
-                                    "range": {
-                                        "temporal_expressions.range_end": {
-                                            "gte": "1987-02-22"
-                                        }
-                                    }
-                                },
-                            ]
-                        }
-                    },
-                ),
-                (
-                    "georeferences",
-                    {
-                        "geo_distance": {
-                            "distance": "1km",
-                            "georeferences.location": {"lat": -12, "lon": -42},
-                        }
-                    },
-                ),
+                ("temporal_expressions", {"bool": {"filter": ranges}}),
+                ("georeferences", {"geo_distance": nearby}),
             ]:
-                result = es.search(
-                    index=name, query={"nested": {"path": path, "query": condition}}
-                )
+                result = es.search(index=name, query={"nested": {"path": path, "query": condition}})
                 assert "1" in {h["_id"] for h in result["hits"]["hits"]}
-            result = es.search(
-                index=name,
-                knn={
-                    "field": "content_vector",
-                    "query_vector": docs[0]["content_vector"],
-                    "k": 1,
-                    "num_candidates": 10,
-                },
-            )
+            knn = {
+                "field": "content_vector", "query_vector": docs[0]["content_vector"], "k": 1, "num_candidates": 10,
+            }
+            result = es.search(index=name, knn=knn)
             assert result["hits"]["hits"][0]["_id"] == "1"
         finally:
             es.indices.delete(index=name)

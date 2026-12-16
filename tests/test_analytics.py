@@ -13,15 +13,12 @@ def test_invalid_limit(limit):
 
 @pytest.mark.parametrize("query", [("", "nonsense", ""), ("", "", "nonsense")])
 def test_unresolved(monkeypatch, query):
-    monkeypatch.setattr(
-        "src.analytics.process_query",
-        lambda q: {
-            "temporal_expression": q[1],
-            "georeference": q[2],
-            "temporal_expressions": [],
-            "georeferences": [],
-        },
-    )
+    def unresolved(q):
+        return {
+            "temporal_expression": q[1], "georeference": q[2], "temporal_expressions": [], "georeferences": [],
+        }
+
+    monkeypatch.setattr("src.analytics.process_query", unresolved)
     with pytest.raises(ValueError, match="resolved"):
         daily_histogram(None, query)
 

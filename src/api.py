@@ -40,17 +40,13 @@ Expression = Annotated[str, Query(max_length=120)]
 @app.exception_handler(OSError)
 @app.exception_handler(RuntimeError)
 async def unavailable(request, exc):
-    return JSONResponse(
-        {"detail": "Archive unavailable. Check the local services and data."}, 503
-    )
+    return JSONResponse({"detail": "Archive unavailable. Check the local services and data."}, 503)
 
 
 @app.exception_handler(ValueError)
 async def invalid(request, exc):
     return JSONResponse(
-        {
-            "detail": "Enter one recognizable date or period and one recognizable place, or leave either blank."
-        },
+        {"detail": "Enter one recognizable date or period and one recognizable place, or leave either blank."},
         422,
     )
 
@@ -66,9 +62,7 @@ def titles(request: Request, q: Topic):
 
 
 @app.get("/api/search")
-def search(
-    request: Request, text: Topic = "", time: Expression = "", place: Expression = ""
-):
+def search(request: Request, text: Topic = "", time: Expression = "", place: Expression = ""):
     query = process_query((text, time, place))
     return hybrid_search(request.app.state.es, query)
 
@@ -85,9 +79,7 @@ def locations(request: Request):
 
 
 @app.get("/api/analytics/timeline")
-def timeline(
-    request: Request, text: Topic = "", time: Expression = "", place: Expression = ""
-):
+def timeline(request: Request, text: Topic = "", time: Expression = "", place: Expression = ""):
     return daily_histogram(request.app.state.es, (text, time, place))
 
 
@@ -100,7 +92,5 @@ def outlines():
         land = shape(geometry).simplify(0.8)
         for polygon in getattr(land, "geoms", [land]):
             if polygon.area >= 3:
-                rings.append(
-                    [(round(x, 1), round(y, 1)) for x, y in polygon.exterior.coords]
-                )
+                rings.append([(round(x, 1), round(y, 1)) for x, y in polygon.exterior.coords])
     return rings

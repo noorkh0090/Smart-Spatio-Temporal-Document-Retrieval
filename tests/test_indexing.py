@@ -5,14 +5,8 @@ import pytest
 from src import indexing
 
 EMPTY = {
-    "id": "12793",
-    "title": "",
-    "content": "",
-    "date": None,
-    "dateline": "",
-    "places": [],
-    "temporal_expressions": [],
-    "georeferences": [],
+    "id": "12793", "title": "", "content": "", "date": None, "dateline": "",
+    "places": [], "temporal_expressions": [], "georeferences": [],
 }
 
 
@@ -21,12 +15,8 @@ def test_priority_and_ties(monkeypatch):
     b = {"lat": 3, "lon": 4}
     first = {"source": "content", "resolved": True, "location": a}
     second = dict(first, location=b)
-    doc = dict(
-        EMPTY,
-        dateline="Town, May 2",
-        places=["usa"],
-        georeferences=[dict(second, source="title"), first, second],
-    )
+    refs = [dict(second, source="title"), first, second]
+    doc = dict(EMPTY, dateline="Town, May 2", places=["usa"], georeferences=refs)
     result = {"resolved": True, "coordinate_basis": "city", "location": b}
     monkeypatch.setattr(indexing, "geocode_mentions", lambda *args, **kwargs: [result])
     assert indexing.select_geopoint(doc) == (b, "dateline_city")
@@ -35,9 +25,7 @@ def test_priority_and_ties(monkeypatch):
     doc["georeferences"].append(second)
     assert indexing.select_geopoint(doc) == (b, "body")
     doc["georeferences"] = [dict(first, resolved=False, location=None)]
-    monkeypatch.setattr(
-        indexing, "country_centroid", lambda label: a if label == "usa" else None
-    )
+    monkeypatch.setattr(indexing, "country_centroid", lambda label: a if label == "usa" else None)
     assert indexing.select_geopoint(doc) == (a, "country_centroid")
     doc["places"] = ["ussr", "usa"]
     assert indexing.select_geopoint(doc) == (None, "none")
@@ -51,12 +39,7 @@ def test_empty():
 
 
 def test_dates_and_entities():
-    day = {
-        "precision": "day",
-        "value": "1987-03-01",
-        "resolved": True,
-        "approximate": False,
-    }
+    day = {"precision": "day", "value": "1987-03-01", "resolved": True, "approximate": False}
     values = [
         day,
         dict(day, value="1987-03-04"),

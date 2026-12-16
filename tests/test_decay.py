@@ -16,12 +16,7 @@ from src.search import date_interval, spatial_search, temporal_search
     ],
 )
 def test_intervals(precision, value, start, end):
-    record = {
-        "precision": precision,
-        "value": value,
-        "range_start": start,
-        "range_end": end,
-    }
+    record = {"precision": precision, "value": value, "range_start": start, "range_end": end}
     assert date_interval(record) == (date.fromisoformat(start), date.fromisoformat(end))
 
 
@@ -30,12 +25,7 @@ def test_invalid_dates():
         date_interval({"precision": "month", "value": "1987-13"})
     with pytest.raises(ValueError):
         date_interval(
-            {
-                "precision": "range",
-                "value": None,
-                "range_start": "1987-02-10",
-                "range_end": "1987-02-01",
-            }
+            {"precision": "range", "value": None, "range_start": "1987-02-10", "range_end": "1987-02-01"}
         )
 
 
@@ -44,35 +34,20 @@ def test_inactive_and_unresolved():
     assert temporal_search(None, {"temporal_expression": None}) == []
     with pytest.raises(ValueError, match="resolved"):
         temporal_search(
-            None,
-            {
-                "temporal_expression": "last year",
-                "temporal_expressions": [{"resolved": False}],
-            },
+            None, {"temporal_expression": "last year", "temporal_expressions": [{"resolved": False}]}
         )
     with pytest.raises(ValueError, match="resolved"):
         spatial_search(None, {"georeference": "unknown", "georeferences": []})
     with pytest.raises(ValueError, match="coordinates"):
         spatial_search(
             None,
-            {
-                "georeference": "bad",
-                "georeferences": [
-                    {"resolved": True, "location": {"lat": 91, "lon": 0}}
-                ],
-            },
+            {"georeference": "bad", "georeferences": [{"resolved": True, "location": {"lat": 91, "lon": 0}}]},
         )
 
 
 @pytest.mark.parametrize("sigma", [0, -1, float("nan"), float("inf")])
 def test_invalid_sigma(sigma):
     with pytest.raises(ValueError, match="Sigma"):
-        temporal_search(
-            None,
-            {"temporal_expression": "March", "temporal_expressions": []},
-            sigma_days=sigma,
-        )
+        temporal_search(None, {"temporal_expression": "March", "temporal_expressions": []}, sigma_days=sigma)
     with pytest.raises(ValueError, match="Sigma"):
-        spatial_search(
-            None, {"georeference": "London", "georeferences": []}, sigma_km=sigma
-        )
+        spatial_search(None, {"georeference": "London", "georeferences": []}, sigma_km=sigma)

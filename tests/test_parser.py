@@ -6,9 +6,7 @@ from src.parser import iter_articles
 
 
 def record(text="", date="26-FEB-1987 15:01:01.79", key="007", labels=""):
-    return (
-        f'<REUTERS OLDID="55" NEWID="{key}"><DATE>{date}</DATE>{labels}{text}</REUTERS>'
-    )
+    return f'<REUTERS OLDID="55" NEWID="{key}"><DATE>{date}</DATE>{labels}{text}</REUTERS>'
 
 
 def parse(tmp_path, *args, **kwargs):
@@ -24,8 +22,7 @@ def test_article(tmp_path):
         "<AUTHOR>By Cal Mankowski, Reuters</AUTHOR>"
         "<DATELINE> SALVADOR, Feb 26 - </DATELINE>"
         "<BODY>Café: <b>UP</b> 3.5%!\n&#3;\x01 &amp;lt;</BODY></TEXT>",
-        labels="<PLACES><D>usa</D><D>uk</D></PLACES>"
-        "<TOPICS><D>crude</D><D>gas</D></TOPICS>",
+        labels="<PLACES><D>usa</D><D>uk</D></PLACES><TOPICS><D>crude</D><D>gas</D></TOPICS>",
     )
     assert article == {
         "id": "007",
@@ -40,12 +37,7 @@ def test_article(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "date",
-    [
-        "",
-        "31-MAR-1987 605:12:19.12",
-        "9-APR-1987 00:00:00.00 # date added as guesswork",
-    ],
+    "date", ["", "31-MAR-1987 605:12:19.12", "9-APR-1987 00:00:00.00 # date added as guesswork"]
 )
 def test_missing_fields(tmp_path, date, caplog):
     assert parse(tmp_path, "<TEXT><BODY> </BODY></TEXT>", date) == {
@@ -67,9 +59,7 @@ def test_wire_codes(tmp_path):
 
 
 def test_brief(tmp_path):
-    a = parse(
-        tmp_path, '<TEXT TYPE="BRIEF">******<TITLE>Alert!</TITLE>Blah blah blah.</TEXT>'
-    )
+    a = parse(tmp_path, '<TEXT TYPE="BRIEF">******<TITLE>Alert!</TITLE>Blah blah blah.</TEXT>')
     assert (a["title"], a["content"]) == ("Alert!", "")
 
 
@@ -97,9 +87,7 @@ def test_multiple_authors(tmp_path):
 
 def test_file_order_and_unclosed_record(tmp_path, caplog):
     (tmp_path / "b.sgm").write_text(record(key="3"))
-    (tmp_path / "a.sgm").write_text(
-        record(key="1").replace("</REUTERS>", "") + record(key="2")
-    )
+    (tmp_path / "a.sgm").write_text(record(key="1").replace("</REUTERS>", "") + record(key="2"))
     assert [a["id"] for a in iter_articles(str(tmp_path))] == ["1", "2", "3"]
     assert "Unclosed REUTERS" in caplog.text
 

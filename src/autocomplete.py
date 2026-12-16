@@ -14,12 +14,7 @@ def autocomplete(es, query: str, index: str = "reuters21578") -> list[dict]:
     long_words = re.findall(r"\w{16,}", query)
     prefix = re.sub(r"\w{16,}", lambda m: m[0][:15], query)
     filters = [
-        {
-            "wildcard": {
-                "title.keyword": {"value": f"*{word}*", "case_insensitive": True}
-            }
-        }
-        for word in long_words
+        {"wildcard": {"title.keyword": {"value": f"*{word}*", "case_insensitive": True}}} for word in long_words
     ]
     suggestions = []
     seen = set()

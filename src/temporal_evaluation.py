@@ -9,75 +9,21 @@ from elasticsearch import Elasticsearch
 
 # Fixed review set of short articles containing explicit dates.
 ARTICLE_IDS = [
-    "3772",
-    "8768",
-    "9548",
-    "12514",
-    "15553",
-    "6029",
-    "9284",
-    "12297",
-    "19686",
-    "5736",
-    "6120",
-    "6661",
-    "8266",
-    "12155",
-    "13016",
-    "16288",
-    "19186",
-    "3377",
-    "10085",
-    "6900",
-    "15959",
-    "19634",
-    "4362",
-    "7317",
-    "18615",
-    "4817",
-    "7363",
-    "15278",
-    "7636",
-    "16674",
-    "1526",
-    "2577",
-    "12004",
-    "12242",
-    "13713",
-    "19700",
-    "15037",
-    "17016",
-    "11410",
-    "13226",
-    "15778",
-    "18406",
-    "19404",
-    "2208",
-    "3378",
-    "19166",
-    "3945",
-    "4178",
-    "17989",
-    "18195",
+    "3772", "8768", "9548", "12514", "15553", "6029", "9284", "12297", "19686", "5736",
+    "6120", "6661", "8266", "12155", "13016", "16288", "19186", "3377", "10085", "6900",
+    "15959", "19634", "4362", "7317", "18615", "4817", "7363", "15278", "7636", "16674",
+    "1526", "2577", "12004", "12242", "13713", "19700", "15037", "17016", "11410", "13226",
+    "15778", "18406", "19404", "2208", "3378", "19166", "3945", "4178", "17989", "18195",
 ]
 FIELDS = [
-    "article_id",
-    "status",
-    "expression",
-    "expected_value",
-    "range_start",
-    "range_end",
-    "precision",
-    "notes",
+    "article_id", "status", "expression", "expected_value", "range_start", "range_end", "precision", "notes",
 ]
 Normalization = tuple[str, str, str, str]
 Mentions = dict[str, set[tuple[str, Normalization]]]
 
 
 def fetch(es: Elasticsearch, fields: list[str]) -> dict[str, dict]:
-    docs = es.mget(
-        index="reuters21578", ids=ARTICLE_IDS, source_includes=["id", *fields]
-    )["docs"]
+    docs = es.mget(index="reuters21578", ids=ARTICLE_IDS, source_includes=["id", *fields])["docs"]
     articles = {}
     for key, doc in zip(ARTICLE_IDS, docs, strict=True):
         source = doc.get("_source", {})
@@ -92,14 +38,11 @@ def surface(text: str) -> str:
 
 
 def expected(row: dict) -> Normalization:
-    precision, value, start, end = (
-        row[k] for k in ("precision", "expected_value", "range_start", "range_end")
-    )
+    precision, value = row["precision"], row["expected_value"]
+    start, end = row["range_start"], row["range_end"]
     if precision == "range":
         valid = not value and date.fromisoformat(start) <= date.fromisoformat(end)
-        valid = valid and all(
-            date.fromisoformat(d).isoformat() == d for d in (start, end)
-        )
+        valid = valid and all(date.fromisoformat(d).isoformat() == d for d in (start, end))
     elif precision == "unknown":
         valid = not (value or start or end)
     else:
@@ -133,14 +76,10 @@ def read_annotations(path: Path, articles: dict) -> tuple[Mentions, list[str]]:
             statuses[key] = status
             if status != "done":
                 if any(row[k] for k in FIELDS[2:7]):
-                    raise ValueError(
-                        f"Expected blank expression fields for NEWID {key}"
-                    )
+                    raise ValueError(f"Expected blank expression fields for NEWID {key}")
                 continue
             text = surface(row["expression"])
-            if not text or not any(
-                text in surface(articles[key][k] or "") for k in ("title", "content")
-            ):
+            if not text or not any(text in surface(articles[key][k] or "") for k in ("title", "content")):
                 raise ValueError(f"Check expression against NEWID {key}")
             try:
                 gold[key].add((text, expected(row)))
@@ -157,12 +96,9 @@ def evaluate_temporal(gold: Mentions, predictions: dict) -> tuple[dict, list]:
     for key, annotations in gold.items():
         predicted = set()
         for item in predictions[key]["temporal_expressions"]:
-            norm = tuple(
-                item[k] or ""
-                for k in ("precision", "value", "range_start", "range_end")
-            )
-            if not item["resolved"]:
-                norm = ("unknown", "", "", "")
+            norm = ("unknown", "", "", "")
+            if item["resolved"]:
+                norm = tuple(item[k] or "" for k in ("precision", "value", "range_start", "range_end"))
             predicted.add((surface(item["text"]), norm))
 
         remaining = defaultdict(list)
@@ -200,11 +136,8 @@ def evaluate_temporal(gold: Mentions, predictions: dict) -> tuple[dict, list]:
         return n / d if d else None
 
     return {
-        "Detected": tp,
-        "Missed": fn,
-        "False detections": fp,
-        "Correct": correct,
-        "Incorrect": counts["incorrect"],
+        "Detected": tp, "Missed": fn, "False detections": fp,
+        "Correct": correct, "Incorrect": counts["incorrect"],
         "Matched unknown": counts["unknown matched"],
         "Normalizable references": counts["normalizable"],
         "Precision": ratio(tp, tp + fp),

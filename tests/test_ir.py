@@ -18,9 +18,7 @@ class ShortcutTests(TestCase):
             self.assertEqual(ir.main(), 5)
             exe = "Scripts/python.exe" if os.name == "nt" else "bin/python"
             run.assert_called_once_with(
-                [str(ir.ROOT / ".venv" / exe), "-m", "pytest", "-k", "one or two"],
-                cwd=ir.ROOT,
-                check=False,
+                [str(ir.ROOT / ".venv" / exe), "-m", "pytest", "-k", "one or two"], cwd=ir.ROOT, check=False
             )
 
     def test_browser(self):
@@ -51,9 +49,7 @@ class ShortcutTests(TestCase):
             server.poll.return_value = None
             server.wait.return_value = 0
             self.assertEqual(ir.open_site(sys.executable), 0)
-            self.assertEqual(
-                run.call_args_list[1].args[0][:3], ["docker", "desktop", "start"]
-            )
+            self.assertEqual(run.call_args_list[1].args[0][:3], ["docker", "desktop", "start"])
             self.assertIn("--wait", run.call_args.args[0])
             self.assertIn("uvicorn", start.call_args.args[0])
             self.assertEqual(ready.call_count, 3)

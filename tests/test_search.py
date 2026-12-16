@@ -33,10 +33,7 @@ def test_search_requests():
         request = es.search.call_args.kwargs
         assert request["sort"] == [{"_score": "desc"}, {"id": "asc"}]
         assert request["size"] == 3 and request["source"] == ["title"]
-    assert es.search.call_args_list[0].kwargs["query"]["multi_match"]["fields"] == [
-        "title^3",
-        "content",
-    ]
+    assert es.search.call_args_list[0].kwargs["query"]["multi_match"]["fields"] == ["title^3", "content"]
     scoring = request["query"]["script_score"]
     assert scoring["query"] == {"exists": {"field": "content_vector"}}
     assert scoring["script"]["params"]["q"] == q["embedding"]

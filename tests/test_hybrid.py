@@ -12,11 +12,7 @@ def test_empty_and_unresolved():
     query.update(georeference="Unknown place")
     with pytest.raises(ValueError, match="resolved"):
         hybrid_search(None, query)
-    query.update(
-        georeference=None,
-        temporal_expression="yesterday",
-        temporal_expressions=[{"resolved": False}],
-    )
+    query.update(georeference=None, temporal_expression="yesterday", temporal_expressions=[{"resolved": False}])
     with pytest.raises(ValueError, match="resolved"):
         hybrid_search(None, query)
 
@@ -43,18 +39,11 @@ def test_invalid_parameters(options):
 
 def test_component_breakdown():
     es = Mock()
-    es.search.return_value = {
-        "hits": {
-            "hits": [
-                {
-                    "_id": "2",
-                    "_score": 0.4,
-                    "_source": {"title": "test", "content": "x" * 300},
-                    "matched_queries": {"semantic": 1.6},
-                }
-            ]
-        }
+    hit = {
+        "_id": "2", "_score": 0.4, "_source": {"title": "test", "content": "x" * 300},
+        "matched_queries": {"semantic": 1.6},
     }
+    es.search.return_value = {"hits": {"hits": [hit]}}
     q = process_query(("", "", ""))
     q.update(text="trade", embedding=[1.0])
     (hit,) = hybrid_search(es, q)

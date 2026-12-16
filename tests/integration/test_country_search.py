@@ -19,10 +19,7 @@ def test_country_evidence():
         "geopoint_source": {"type": "keyword"},
         "georeferences": {
             "type": "nested",
-            "properties": {
-                "country": {"type": "keyword"},
-                "resolved": {"type": "boolean"},
-            },
+            "properties": {"country": {"type": "keyword"}, "resolved": {"type": "boolean"}},
         },
     }
     brazil = process_query(("", "", "Brazil"))
@@ -31,11 +28,7 @@ def test_country_evidence():
     samples = [
         ("inside", [-47.88, -15.79], []),
         ("coast", coast, [br]),
-        (
-            "split",
-            coast,
-            [{"country": "BR", "resolved": False}, {"country": "US", "resolved": True}],
-        ),
+        ("split", coast, [{"country": "BR", "resolved": False}, {"country": "US", "resolved": True}]),
         ("far", [-74, 40.71], [br]),
         ("missing", None, [br]),
         ("centroid", [-47.88, -15.79], []),
@@ -43,26 +36,14 @@ def test_country_evidence():
     with Elasticsearch("http://127.0.0.1:9200") as es:
         es.indices.create(index=name, mappings={"properties": fields})
         try:
-            bulk(
-                es,
-                [
-                    {
-                        "_index": name,
-                        "_id": key,
-                        "_source": {
-                            "id": key,
-                            "title": key,
-                            "geopoint": point,
-                            "georeferences": refs,
-                            "geopoint_source": "country_centroid"
-                            if key == "centroid"
-                            else "dateline_city",
-                        },
-                    }
-                    for key, point, refs in samples
-                ],
-                refresh=True,
-            )
+            docs = [
+                {
+                    "_id": key, "id": key, "title": key, "geopoint": point, "georeferences": refs,
+                    "geopoint_source": "country_centroid" if key == "centroid" else "dateline_city",
+                }
+                for key, point, refs in samples
+            ]
+            bulk(es, docs, index=name, refresh=True)
             rows = spatial_search(es, brazil, index=name)
             scores = {r["id"]: r["score"] for r in rows}
             assert scores["inside"] == scores["coast"] == 1
@@ -70,23 +51,16 @@ def test_country_evidence():
             assert scores["centroid"] < 1
             assert "missing" not in scores
             hybrid = hybrid_search(es, brazil, index=name)
-            assert [(r["id"], r["scores"]["spatial"]) for r in hybrid] == list(
-                scores.items()
-            )
+            assert [(r["id"], r["scores"]["spatial"]) for r in hybrid] == list(scores.items())
             for place in ("London", "Persian Gulf"):
                 q = process_query(("", "", place))
                 for row in spatial_search(es, q, index=name, sigma_km=5000):
-                    assert row["score"] == pytest.approx(
-                        exp(-0.5 * (row["distance_km"] / 5000) ** 2)
-                    )
+                    assert row["score"] == pytest.approx(exp(-0.5 * (row["distance_km"] / 5000) ** 2))
             brazil["georeferences"][0]["location"] = None
             hits = spatial_search(es, brazil, index=name)
             assert [r["id"] for r in hits] == ["coast", "inside"]
             assert all("distance_km" not in r for r in hits)
-            assert [r["id"] for r in hybrid_search(es, brazil, index=name)] == [
-                "coast",
-                "inside",
-            ]
+            assert [r["id"] for r in hybrid_search(es, brazil, index=name)] == ["coast", "inside"]
             brazil["georeferences"][0]["resolved"] = False
             with pytest.raises(ValueError, match="resolved"):
                 spatial_search(es, brazil, index=name)

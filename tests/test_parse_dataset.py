@@ -11,20 +11,13 @@ def block(key="1", date="9-APR-1987 00:00:00.00", text="<TEXT/>"):
 
 
 def test_source_dates(tmp_path, caplog):
-    raw = block(
-        "15370", "9-APR-1987 00:00:00.00    # date added by S Finch as guesswork "
-    )
+    raw = block("15370", "9-APR-1987 00:00:00.00    # date added by S Finch as guesswork ")
     raw += block("17192", "31-MAR-1987 605:12:19.12") + block("3", "")
     (tmp_path / "dates.sgm").write_text(raw)
     stats = ParseStats()
     rows = list(iter_articles(tmp_path, stats=stats))
     assert [a["date"] for a in rows] == ["1987-04-09T00:00:00", None, None]
-    for key in (
-        "Missing dates",
-        "Invalid dates",
-        "Uncertain dates",
-        "Known invalid dates",
-    ):
+    for key in ("Missing dates", "Invalid dates", "Uncertain dates", "Known invalid dates"):
         assert stats.counts[key] == 1
     assert "15370" in caplog.text and "17192" in caplog.text
     assert not valid_article(dict(rows[0], date="1987-04-09"))
@@ -49,9 +42,7 @@ def test_diagnostics(tmp_path):
 
 
 def test_cli(tmp_path, capsys):
-    (tmp_path / "test.sgm").write_text(
-        block(text="<BODY>Café</BODY>") + block("2"), encoding="latin-1"
-    )
+    (tmp_path / "test.sgm").write_text(block(text="<BODY>Café</BODY>") + block("2"), encoding="latin-1")
     output = tmp_path / "out.jsonl"
     args = ["--data-dir", str(tmp_path)]
     assert main([*args, "--limit", "1", "--sample", "1", "--output", str(output)]) == 0

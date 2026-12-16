@@ -32,10 +32,7 @@ def test_cocoa(es, query):
 def test_opec(es, query):
     rows = autocomplete(es, query)
     assert rows and len(rows) <= 10
-    assert all(
-        all(word in row["title"].upper() for word in query.upper().split())
-        for row in rows
-    )
+    assert all(all(word in row["title"].upper() for word in query.upper().split()) for row in rows)
     assert rows == autocomplete(es, query)
 
 

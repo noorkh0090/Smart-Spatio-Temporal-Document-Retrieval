@@ -51,10 +51,7 @@ def approved_settings(folder: Path) -> dict | None:
         pairs = {(r["query_id"], r["article_id"]) for r in csv.DictReader(stream)}
     # Bind approval to the Phase 11-C candidates, independent of CSV row order.
     keys = "\n".join(f"{q},{a}" for q, a in sorted(pairs))
-    if (
-        sha256(keys.encode()).hexdigest()
-        != "e3b7c7e5226d9f8438edf4f32c7b349084c95d7cdb38931b7491dbbfef206940"
-    ):
+    if sha256(keys.encode()).hexdigest() != "e3b7c7e5226d9f8438edf4f32c7b349084c95d7cdb38931b7491dbbfef206940":
         raise ValueError("Calibration pool differs from Phase 11-C")
     return options if len(read_review(sheet, pairs)) == 29 else None
 
@@ -76,8 +73,7 @@ def _retrieve(es, options: dict) -> tuple[Runs, dict]:
             hits = hybrid_search(es, query, limit=20, variant=variant, **options)
             runs[qid][variant] = [hit["id"] for hit in hits]
             evidence[qid]["hits"][variant] = {
-                hit["id"]: {"score": hit["score"], "signals": hit["scores"]}
-                for hit in hits
+                hit["id"]: {"score": hit["score"], "signals": hit["scores"]} for hit in hits
             }
     return runs, evidence
 
@@ -88,10 +84,7 @@ def held_out_runs(es, root: Path) -> Runs | None:
     if options is None:
         return None
     path = root / "data" / "retrieval_runs.json"
-    protocol = {
-        "queries": {q: list(t) for q, t in QUERIES.items()},
-        "settings": options,
-    }
+    protocol = {"queries": {q: list(t) for q, t in QUERIES.items()}, "settings": options}
     cached = path.exists()
     if cached:
         saved = json.loads(path.read_text(encoding="utf-8"))
@@ -100,9 +93,7 @@ def held_out_runs(es, root: Path) -> Runs | None:
         runs = saved["runs"]
     else:
         runs, evidence = _retrieve(es, options)
-    if runs.keys() != QUERIES.keys() or any(
-        set(r) != set(VARIANTS) for r in runs.values()
-    ):
+    if runs.keys() != QUERIES.keys() or any(set(r) != set(VARIANTS) for r in runs.values()):
         raise ValueError("Incomplete retrieval run")
     for q, rankings in runs.items():
         for variant, ids in rankings.items():
@@ -120,9 +111,7 @@ def held_out_runs(es, root: Path) -> Runs | None:
         return runs
     path.parent.mkdir(exist_ok=True)
     with path.open("x", encoding="utf-8") as stream:
-        json.dump(
-            {"protocol": protocol, "runs": runs, "evidence": evidence}, stream, indent=2
-        )
+        json.dump({"protocol": protocol, "runs": runs, "evidence": evidence}, stream, indent=2)
     return runs
 
 
@@ -138,29 +127,30 @@ def pool(runs: Runs) -> list[Pair]:
 def judgments(path: Path, pairs: list[Pair]) -> dict[Pair, int]:
     """Populate a header-only template once. Never rewrite human rows."""
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        if reader.fieldnames != ["query_id", "article_id", "grade", "notes"]:
+        reader = csv.reader(stream)
+        fields = next(reader, None)
+        if fields != ["query_id", "article_id", "grade", "notes"]:
             raise ValueError("Unexpected judgment columns")
-        rows = list(reader)
-    if not rows:
+        remaining = set(pairs)
+        grades = {}
+        has_rows = False
+        for row in filter(None, reader):
+            has_rows = True
+            pair = row[0], row[1] if len(row) > 1 else None
+            if len(row) != len(fields) or pair not in remaining:
+                raise ValueError(f"Duplicate, stale or malformed judgment {pair}")
+            remaining.remove(pair)
+            grade = row[2].strip()
+            if grade not in {"", "0", "1", "2"}:
+                raise ValueError(f"Invalid grade for {pair}")
+            if grade:
+                grades[pair] = int(grade)
+    if not has_rows:
         with path.open("w", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream, lineterminator="\n")
-            writer.writerow(reader.fieldnames)
+            writer.writerow(fields)
             writer.writerows((q, key, "", "") for q, key in pairs)
-        return {}
-    remaining = set(pairs)
-    grades = {}
-    for row in rows:
-        pair = row["query_id"], row["article_id"]
-        if pair not in remaining or None in row or None in row.values():
-            raise ValueError(f"Duplicate, stale or malformed judgment {pair}")
-        remaining.remove(pair)
-        grade = row["grade"].strip()
-        if grade not in {"", "0", "1", "2"}:
-            raise ValueError(f"Invalid grade for {pair}")
-        if grade:
-            grades[pair] = int(grade)
-    if remaining:
+    elif remaining:
         raise ValueError("Missing judgment rows. Check the saved pool.")
     return grades
 
@@ -170,11 +160,8 @@ def write_reader(es, path: Path, pairs: list[Pair]) -> None:
     ids = sorted({key for _, key in pairs}, key=int)
     articles = {}
     if ids:
-        docs = es.mget(
-            index="reuters21578",
-            ids=ids,
-            source_includes=["date", "dateline", "title", "content"],
-        )["docs"]
+        fields = ["date", "dateline", "title", "content"]
+        docs = es.mget(index="reuters21578", ids=ids, source_includes=fields)["docs"]
         for key, doc in zip(ids, docs, strict=True):
             if doc.get("_id") != key or "_source" not in doc:
                 raise ValueError(f"Missing NEWID {key}")
@@ -183,20 +170,8 @@ def write_reader(es, path: Path, pairs: list[Pair]) -> None:
         for q, key in pairs:
             a = articles[key]
             print(q, *QUERIES[q], sep=" | ", file=out)
-            print(
-                "NEWID",
-                key,
-                a["date"] or "[undated]",
-                a["dateline"] or "[no dateline]",
-                file=out,
-            )
-            print(
-                a["title"] or "[no title]",
-                a["content"] or "[no body]",
-                "",
-                sep="\n",
-                file=out,
-            )
+            print("NEWID", key, a["date"] or "[undated]", a["dateline"] or "[no dateline]", file=out)
+            print(a["title"] or "[no title]", a["content"] or "[no body]", "", sep="\n", file=out)
 
 
 def metrics(ranking: list[str], grades: dict[str, int]) -> tuple[float, float, float]:
@@ -233,7 +208,4 @@ def evaluate(runs: Runs, grades: dict[Pair, int]) -> dict:
 
 def averages(results: dict, comparable: bool = False) -> dict:
     selected = [row for q, row in results.items() if not comparable or QUERIES[q][0]]
-    return {
-        v: tuple(mean(col) for col in zip(*(row[v] for row in selected)))
-        for v in VARIANTS
-    }
+    return {v: tuple(mean(col) for col in zip(*(row[v] for row in selected))) for v in VARIANTS}

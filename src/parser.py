@@ -12,22 +12,14 @@ from pathlib import Path
 from bs4 import BeautifulSoup, Tag
 
 logger = logging.getLogger(__name__)
-MONTHS = [
-    "JAN",
-    "FEB",
-    "MAR",
-    "APR",
-    "MAY",
-    "JUN",
-    "JUL",
-    "AUG",
-    "SEP",
-    "OCT",
-    "NOV",
-    "DEC",
-]
+MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 START = re.compile(r"<REUTERS\b", re.IGNORECASE)
+
+
+NEWS_ORGANIZATION = re.compile(
+    r"\b(reuters?|associated press|press association|afp|ap|upi|news|agency|staff)\b", re.IGNORECASE
+)
 
 
 @dataclass
@@ -69,9 +61,7 @@ def _clean(tag: Tag | None) -> str:
     return " ".join(CONTROLS.sub(" ", tag.get_text()).split())
 
 
-def _publication_date(
-    tag: Tag | None, article_id: str, stats: ParseStats | None
-) -> str | None:
+def _publication_date(tag: Tag | None, article_id: str, stats: ParseStats | None) -> str | None:
     # Some DATE elements end with wire codes after three ENQ characters.
     raw = tag.get_text().partition("\x05\x05\x05")[0].strip() if tag else ""
     note = "# date added by S Finch as guesswork"
@@ -80,21 +70,12 @@ def _publication_date(
         if stats:
             stats.counts["Uncertain dates"] += 1
         raw = raw.removesuffix(note).strip()
-    match = re.fullmatch(
-        r"(\d{1,2})-([A-Za-z]{3})-(\d{4})\s+(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?",
-        raw,
-    )
+    match = re.fullmatch(r"(\d{1,2})-([A-Za-z]{3})-(\d{4})\s+(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?", raw)
     if match:
         day, month, year, hour, minute, second = match.groups()
         try:
-            return datetime(
-                int(year),
-                MONTHS.index(month.upper()) + 1,
-                int(day),
-                int(hour),
-                int(minute),
-                int(second),
-            ).isoformat()
+            month_number = MONTHS.index(month.upper()) + 1
+            return datetime(int(year), month_number, int(day), int(hour), int(minute), int(second)).isoformat()
         except ValueError:
             pass
     issue = "Invalid dates" if raw else "Missing dates"
@@ -118,17 +99,11 @@ def _authors(text: Tag) -> list[dict[str, str | None]]:
         names = re.sub(r"^by\s+", "", _clean(tag).split(",")[0], flags=re.IGNORECASE)
         names = re.sub(r"\s+reuters?$", "", names, flags=re.IGNORECASE)
         for name in re.split(r"\s+and\s+", names, flags=re.IGNORECASE):
-            if re.search(
-                r"\b(reuters?|associated press|press association|afp|ap|upi|news|agency|staff)\b",
-                name,
-                re.IGNORECASE,
-            ):
+            if NEWS_ORGANIZATION.search(name):
                 continue
             parts = name.split(maxsplit=1)
             if len(parts) == 2:
-                authors.append(
-                    {"first_name": parts[0], "last_name": parts[1], "email": None}
-                )
+                authors.append({"first_name": parts[0], "last_name": parts[1], "email": None})
     return authors
 
 
@@ -143,17 +118,13 @@ def _parse(block: str, stats: ParseStats | None) -> dict:
     body = text.find("body")
     kind = text.get("type", "").upper()
     if stats:
-        for name, tag in (
-            ("TITLE", title),
-            ("BODY", body),
-            ("DATELINE", dateline),
-            ("AUTHOR", text.find("author")),
-        ):
-            stats.source(name, tag)
+        stats.source("TITLE", title)
+        stats.source("BODY", body)
+        stats.source("DATELINE", dateline)
+        stats.source("AUTHOR", text.find("author"))
         if kind in {"BRIEF", "UNPROC"}:
             stats.counts[kind] += 1
     content = _clean(body)
-    authors = _authors(text)
     fields = {
         "id": article_id,
         "title": _clean(title),
@@ -162,30 +133,22 @@ def _parse(block: str, stats: ParseStats | None) -> dict:
         "dateline": re.sub(r"\s+-$", "", _clean(dateline)),
         "places": _labels(root.find("places")),
         "topics": _labels(root.find("topics")),
-        "authors": authors,
+        "authors": _authors(text),
     }
     if not content and kind == "UNPROC":
-        for metadata in text.find_all(
-            ["title", "author", "dateline", "date", "places", "topics", "unknown"]
-        ):
+        for metadata in text.find_all(["title", "author", "dateline", "date", "places", "topics", "unknown"]):
             metadata.decompose()
         fields["content"] = _clean(text)
         if stats and fields["content"]:
             stats.counts["Recovered UNPROC"] += 1
     logger.debug(
         "NEWID=%s TITLE=%s BODY=%s DATELINE=%s recovered=%s",
-        article_id,
-        title is not None,
-        body is not None,
-        dateline is not None,
-        bool(fields["content"] and not content),
+        article_id, title is not None, body is not None, dateline is not None, bool(fields["content"] and not content),
     )
     return fields
 
 
-def iter_articles(
-    data_dir: str | Path, *, stats: ParseStats | None = None
-) -> Iterator[dict]:
+def iter_articles(data_dir: str | Path, *, stats: ParseStats | None = None) -> Iterator[dict]:
     """Yield eight-field articles in filename and source order from a .sgm directory.
 
     Missing text and lists are empty. Missing or invalid dates are None.
@@ -211,17 +174,13 @@ def iter_articles(
             if len(re.findall(r"</REUTERS\s*>", block, re.IGNORECASE)) != 1:
                 if stats:
                     stats.counts["Malformed records"] += 1
-                logger.warning(
-                    "Unclosed REUTERS in %s at %d: %r", path, start, block[:120]
-                )
+                logger.warning("Unclosed REUTERS in %s at %d: %r", path, start, block[:120])
             try:
                 article = _parse(block, stats)
             except Exception as exc:
                 if stats:
                     stats.counts["Parsing errors"] += 1
-                raise ValueError(
-                    f"Cannot parse {path} at {start}: {block[:120]!r}"
-                ) from exc
+                raise ValueError(f"Cannot parse {path} at {start}: {block[:120]!r}") from exc
             if stats:
                 stats.parsed(article)
             yield article

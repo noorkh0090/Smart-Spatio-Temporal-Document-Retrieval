@@ -9,15 +9,11 @@ def compare(runs: Runs, grades: dict[Pair, int]) -> tuple[dict, dict]:
     changes = {}
     for qid, scores in results.items():
         if QUERIES[qid][0]:  # A has no signal for the textless query.
-            changes[qid] = tuple(
-                round(d - a, 12) for a, d in zip(scores["A"], scores["D"])
-            )
+            changes[qid] = tuple(round(d - a, 12) for a, d in zip(scores["A"], scores["D"]))
     return results, changes
 
 
-def failure_candidates(
-    runs: Runs, grades: dict[Pair, int]
-) -> list[tuple[str, str, str]]:
+def failure_candidates(runs: Runs, grades: dict[Pair, int]) -> list[tuple[str, str, str]]:
     """Find up to three D top-ten errors with a judged, higher-grade alternative."""
     results, changes = compare(runs, grades)
     # Start with the worst D nDCG. A low score alone is insufficient evidence.
@@ -33,9 +29,7 @@ def failure_candidates(
             lower = [k for k in relevant if k not in ranking[:rank]]
             if lower:
                 # Prefer a full match and then a document with saved D signals.
-                better = max(
-                    lower, key=lambda k: (grades[qid, k], k in ranking, -int(k))
-                )
+                better = max(lower, key=lambda k: (grades[qid, k], k in ranking, -int(k)))
                 cases.append((qid, key, better))
                 break
         if len(cases) == 3:

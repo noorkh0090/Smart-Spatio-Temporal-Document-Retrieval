@@ -7,12 +7,7 @@ from src.search import lexical_search, semantic_search
 def test_relative_reference():
     parts = ("", "last year", "")
     assert not process_query(parts)["temporal_expressions"][0]["resolved"]
-    assert (
-        process_query(parts, reference_date="1987-02-26")["temporal_expressions"][0][
-            "value"
-        ]
-        == "1986"
-    )
+    assert process_query(parts, reference_date="1987-02-26")["temporal_expressions"][0]["value"] == "1986"
 
 
 def test_handout_queries():
@@ -38,10 +33,7 @@ def test_handout_queries():
             else:
                 assert dates_found == []
             if point:
-                assert q["georeferences"][0]["location"] == {
-                    "lat": point[0],
-                    "lon": point[1],
-                }
+                assert q["georeferences"][0]["location"] == {"lat": point[0], "lon": point[1]}
             else:
                 assert q["georeferences"] == []
             if not parts[0]:
@@ -56,6 +48,4 @@ def test_handout_queries():
                 assert hits == sorted(hits, key=lambda r: (-r["score"], r["id"]))
                 assert method(es, q, limit=3) == hits[:3]
                 if method is semantic_search:
-                    assert all(
-                        0 <= r["score"] <= 2 and r["id"] != "12793" for r in hits
-                    )
+                    assert all(0 <= r["score"] <= 2 and r["id"] != "12793" for r in hits)

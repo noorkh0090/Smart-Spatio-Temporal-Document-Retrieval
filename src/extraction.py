@@ -6,6 +6,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
+from more_itertools import chunked
 from spacy.tokens import Doc
 
 from src.geocoding import Georeference, GeoreferenceSource, geocode_mentions
@@ -35,13 +36,10 @@ def _build_article_result(
     uncertain_date = article_id in UNCERTAIN_DATE_IDS and pub_date is not None
     if uncertain_date:
         logger.warning(
-            "NEWID=%s uses uncertain source date %r for relative temporal normalization",
-            article_id,
-            pub_date,
+            "NEWID=%s uses uncertain source date %r for relative temporal normalization", article_id, pub_date
         )
 
-    temporal_expressions: list[TemporalExpression] = []
-    seen_temporal: set[tuple[object, ...]] = set()
+    dates: dict[tuple, TemporalExpression] = {}
     mentions: list[GeographicMention] = []
     sources: list[GeoreferenceSource] = []
 
@@ -60,10 +58,7 @@ def _build_article_result(
                 if item["resolved"] and tuple(item.values()) not in without_ref:
                     item["approximate"] = True
         for item in extracted_dates:
-            key = tuple(item.values())
-            if key not in seen_temporal:
-                temporal_expressions.append(item)
-                seen_temporal.add(key)
+            dates.setdefault(tuple(item.values()), item)
 
         doc_mentions = extract_georeferences_from_doc(doc)
         mentions.extend(doc_mentions)
@@ -78,26 +73,23 @@ def _build_article_result(
         cache_path=cache_path,
     )
 
-    enriched = {key: copy.deepcopy(article[key]) for key in _PARSER_KEYS if key in article}
-    for key, value in article.items():
-        if key not in enriched:
-            enriched[key] = copy.deepcopy(value)
-    enriched["temporal_expressions"] = temporal_expressions
+    # Preserve parser field order, followed by any caller-provided metadata.
+    keys = dict.fromkeys((*_PARSER_KEYS, *article))
+    enriched = {key: copy.deepcopy(article[key]) for key in keys if key in article}
+    enriched["temporal_expressions"] = list(dates.values())
     enriched["georeferences"] = georeferences
     return enriched
 
 
 def extract_article_entities(
-    article: Mapping[str, Any],
-    *,
-    cache_path: str | Path | None = None,
+    article: Mapping[str, Any], *, cache_path: str | Path | None = None
 ) -> dict[str, Any]:
     """Return an enriched copy of one parsed article with temporal and geographic arrays."""
     nlp = get_nlp()
     title = article.get("title") or ""
     content = article.get("content") or ""
     if title and content:
-        title_doc, content_doc = list(nlp.pipe((title, content)))
+        title_doc, content_doc = nlp.pipe((title, content))
     else:
         title_doc = nlp(title) if title.strip() else None
         content_doc = nlp(content) if content.strip() else None
@@ -105,42 +97,20 @@ def extract_article_entities(
 
 
 def extract_articles_entities(
-    articles: Iterable[Mapping[str, Any]],
-    *,
-    cache_path: str | Path | None = None,
-    batch_size: int = 32,
+    articles: Iterable[Mapping[str, Any]], *, cache_path: str | Path | None = None, batch_size: int = 32
 ) -> Iterator[dict[str, Any]]:
     """Extract temporal and geographic entities across articles using bounded nlp.pipe batches."""
     nlp = get_nlp()
-    iterator = iter(articles)
-    while True:
-        chunk: list[Mapping[str, Any]] = []
-        for _ in range(batch_size):
-            item = next(iterator, None)
-            if item is None:
-                break
-            chunk.append(item)
-        if not chunk:
-            break
-
-        texts: list[str] = []
-        slots: list[tuple[int | None, int | None]] = []
-        for article in chunk:
-            title = article.get("title") or ""
-            content = article.get("content") or ""
-            t_idx = len(texts) if title.strip() else None
-            if t_idx is not None:
-                texts.append(title)
-            c_idx = len(texts) if content.strip() else None
-            if c_idx is not None:
-                texts.append(content)
-            slots.append((t_idx, c_idx))
-
-        docs = list(nlp.pipe(texts, batch_size=batch_size)) if texts else []
-        for article, (t_idx, c_idx) in zip(chunk, slots, strict=True):
-            yield _build_article_result(
-                article,
-                docs[t_idx] if t_idx is not None else None,
-                docs[c_idx] if c_idx is not None else None,
-                cache_path=cache_path,
-            )
+    if batch_size <= 0:
+        return
+    for batch in chunked(articles, batch_size):
+        # Keep title/body positions even when the NLP pipeline skips blank strings.
+        fields = [a.get(key) or "" for a in batch for key in ("title", "content")]
+        positions = [i for i, text in enumerate(fields) if text.strip()]
+        docs = [None] * len(fields)
+        if positions:
+            texts = [fields[i] for i in positions]
+            for i, doc in zip(positions, nlp.pipe(texts, batch_size=batch_size), strict=True):
+                docs[i] = doc
+        for i, article in enumerate(batch):
+            yield _build_article_result(article, docs[2 * i], docs[2 * i + 1], cache_path=cache_path)

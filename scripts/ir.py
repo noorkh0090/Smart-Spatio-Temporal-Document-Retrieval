@@ -11,11 +11,7 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "http://127.0.0.1:8000"
-MODULES = {
-    "check": ["scripts.check_environment"],
-    "test": ["pytest"],
-    "lint": ["ruff", "check"],
-}
+MODULES = {"check": ["scripts.check_environment"], "test": ["pytest"], "lint": ["ruff", "check"]}
 HELP = {
     "open": "Start Docker, Elasticsearch and the site, then open the browser",
     "stop": "Stop Compose after closing the server with Ctrl+C",
@@ -44,16 +40,7 @@ def open_site(python):
     if ready():
         webbrowser.open(URL + "/")
         return 0
-    cmd = [
-        str(python),
-        "-m",
-        "uvicorn",
-        "src.api:app",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        "8000",
-    ]
+    cmd = [str(python), "-m", "uvicorn", "src.api:app", "--host", "127.0.0.1", "--port", "8000"]
     with subprocess.Popen(cmd, cwd=ROOT) as server:
         try:
             deadline = monotonic() + 90
@@ -80,15 +67,8 @@ def interpreter():
 
 def main():
     parser = argparse.ArgumentParser(prog="ir")
-    parser.add_argument(
-        "command",
-        nargs="?",
-        default="help",
-        choices=HELP,
-    )
-    parser.add_argument(
-        "args", nargs=argparse.REMAINDER, help="options for test, check or lint"
-    )
+    parser.add_argument("command", nargs="?", default="help", choices=HELP)
+    parser.add_argument("args", nargs=argparse.REMAINDER, help="options for test, check or lint")
     options = parser.parse_args()
     command, args = options.command, options.args
     if args and command not in ("test", "check", "lint"):

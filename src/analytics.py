@@ -10,9 +10,7 @@ ARTICLES = {"reverse_nested": {}}
 
 
 def _aggregate(es, index, aggs, query=None):
-    response = es.search(
-        index=index, size=0, query=query, aggs=aggs, allow_partial_search_results=False
-    )
+    response = es.search(index=index, size=0, query=query, aggs=aggs, allow_partial_search_results=False)
     if response["timed_out"]:
         raise TimeoutError("Incomplete analytics response")
     return response["aggregations"]
@@ -20,13 +18,15 @@ def _aggregate(es, index, aggs, query=None):
 
 def _terms(field, size, **children):
     return {
-        "terms": {
-            "field": field,
-            "size": size,
-            "order": [{"_count": "desc"}, {"_key": "asc"}],
-        },
+        "terms": {"field": field, "size": size, "order": [{"_count": "desc"}, {"_key": "asc"}]},
         "aggs": children,
     }
+
+
+def _name_counts(es, index, limit, **children):
+    names = _terms("georeferences.text", limit, articles=ARTICLES, **children)
+    refs = {"nested": {"path": "georeferences"}, "aggs": {"names": names}}
+    return _aggregate(es, index, {"refs": refs})["refs"]["names"]
 
 
 def top_georeferences(es, limit=10, *, index="reuters21578"):
@@ -34,25 +34,14 @@ def top_georeferences(es, limit=10, *, index="reuters21578"):
     if type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError("Expected a limit from 1 to 1000")
     # Group both coordinates together so the selected pair actually occurred.
-    points = {
-        "terms": {
-            "size": 1,
-            "script": {
-                "source": """
+    point_script = """
         if (doc['georeferences.location'].size() == 0) return null;
         def p = doc['georeferences.location'].value;
         return p.lat + '|' + p.lon;
     """
-            },
-        }
-    }
-    resolved = {
-        "filter": {"term": {"georeferences.resolved": True}},
-        "aggs": {"points": points},
-    }
-    names = _terms("georeferences.text", limit, articles=ARTICLES, resolved=resolved)
-    refs = {"nested": {"path": "georeferences"}, "aggs": {"names": names}}
-    result = _aggregate(es, index, {"refs": refs})["refs"]["names"]
+    points = {"terms": {"size": 1, "script": {"source": point_script}}}
+    resolved = {"filter": {"term": {"georeferences.resolved": True}}, "aggs": {"points": points}}
+    result = _name_counts(es, index, limit, resolved=resolved)
     rows = []
     for bucket in result["buckets"]:
         group = bucket["resolved"]["points"]
@@ -61,25 +50,18 @@ def top_georeferences(es, limit=10, *, index="reuters21578"):
         if modes:
             lat, lon = map(float, modes[0]["key"].split("|"))
             location = {"lat": round(lat, 6), "lon": round(lon, 6)}
-        rows.append(
-            {
-                "name": bucket["key"],
-                "mentions": bucket["doc_count"],
-                "articles": bucket["articles"]["doc_count"],
-                "resolved": bucket["resolved"]["doc_count"],
-                "location": location,
-                "point_mentions": modes[0]["doc_count"] if modes else 0,
-                "point_error": group["doc_count_error_upper_bound"],
-            }
-        )
+        rows.append({
+            "name": bucket["key"], "mentions": bucket["doc_count"], "articles": bucket["articles"]["doc_count"],
+            "resolved": bucket["resolved"]["doc_count"], "location": location,
+            "point_mentions": modes[0]["doc_count"] if modes else 0,
+            "point_error": group["doc_count_error_upper_bound"],
+        })
     return {"places": rows, "mention_error": result["doc_count_error_upper_bound"]}
 
 
 def location_counts(es, *, index="reuters21578"):
     """Count all exact spellings, including mentions without coordinates."""
-    names = _terms("georeferences.text", 10_000, articles=ARTICLES)
-    refs = {"nested": {"path": "georeferences"}, "aggs": {"names": names}}
-    result = _aggregate(es, index, {"refs": refs})["refs"]["names"]
+    result = _name_counts(es, index, 10_000)
     if result["sum_other_doc_count"] or result["doc_count_error_upper_bound"]:
         raise RuntimeError("Incomplete location counts")
     return [
@@ -96,16 +78,11 @@ def location_counts(es, *, index="reuters21578"):
 def country_counts(es, *, index="reuters21578"):
     """Compare distinct article counts by raw Reuters label and resolved ISO code."""
     direct = {
-        "filter": {
-            "term": {"georeferences.coordinate_basis": "country_representative"}
-        },
+        "filter": {"term": {"georeferences.coordinate_basis": "country_representative"}},
         "aggs": {"articles": ARTICLES},
     }
     countries = _terms("georeferences.country", 300, articles=ARTICLES, direct=direct)
-    resolved = {
-        "filter": {"term": {"georeferences.resolved": True}},
-        "aggs": {"countries": countries},
-    }
+    resolved = {"filter": {"term": {"georeferences.resolved": True}}, "aggs": {"countries": countries}}
     refs = {"nested": {"path": "georeferences"}, "aggs": {"resolved": resolved}}
     data = _aggregate(es, index, {"labels": _terms("places", 300), "refs": refs})
     labels = data["labels"]
@@ -115,10 +92,7 @@ def country_counts(es, *, index="reuters21578"):
     return {
         "labels": {b["key"]: b["doc_count"] for b in labels["buckets"]},
         "countries": {
-            b["key"]: {
-                "all": b["articles"]["doc_count"],
-                "direct": b["direct"]["articles"]["doc_count"],
-            }
+            b["key"]: {"all": b["articles"]["doc_count"], "direct": b["direct"]["articles"]["doc_count"]}
             for b in codes["buckets"]
         },
     }
@@ -155,28 +129,13 @@ def daily_histogram(es, query=None, *, radius_km=500, index="reuters21578"):
                 filters.append(boundary)
             else:
                 if not isfinite(radius_km) or radius_km <= 0 or not ref["location"]:
-                    raise ValueError(
-                        "Expected coordinates and a positive finite radius"
-                    )
-                filters.append(
-                    {
-                        "geo_distance": {
-                            "distance": f"{radius_km}km",
-                            "geopoint": ref["location"],
-                        }
-                    }
-                )
-    days = {
-        "date_histogram": {
-            "field": "date",
-            "calendar_interval": "1d",
-            "min_doc_count": 0,
-            "format": "yyyy-MM-dd",
-            "extended_bounds": {"min": START, "max": END},
-        }
+                    raise ValueError("Expected coordinates and a positive finite radius")
+                radius = {"distance": f"{radius_km}km", "geopoint": ref["location"]}
+                filters.append({"geo_distance": radius})
+    histogram = {
+        "field": "date", "calendar_interval": "1d", "min_doc_count": 0, "format": "yyyy-MM-dd",
+        "extended_bounds": {"min": START, "max": END},
     }
+    days = {"date_histogram": histogram}
     data = _aggregate(es, index, {"days": days}, {"bool": {"filter": filters}})
-    return [
-        {"date": b["key_as_string"], "count": b["doc_count"]}
-        for b in data["days"]["buckets"]
-    ]
+    return [{"date": b["key_as_string"], "count": b["doc_count"]} for b in data["days"]["buckets"]]

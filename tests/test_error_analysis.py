@@ -21,21 +21,12 @@ def test_comparison_requires_grades_and_excludes_textless_query():
 
 
 def test_only_three_distinct_supported_cases():
-    runs = {
-        q: {"A": ["1"], "B": ["3"], "C": [], "D": ["2"]}
-        for q in ("Q1", "Q2", "Q3", "Q4")
-    }
-    grades = {
-        (q, key): grade for q in runs for key, grade in [("1", 1), ("2", 0), ("3", 2)]
-    }
-    assert failure_candidates(runs, grades) == [
-        (q, "2", "3") for q in ("Q1", "Q2", "Q3")
-    ]
+    runs = {q: {"A": ["1"], "B": ["3"], "C": [], "D": ["2"]} for q in ("Q1", "Q2", "Q3", "Q4")}
+    grades = {(q, key): grade for q in runs for key, grade in [("1", 1), ("2", 0), ("3", 2)]}
+    assert failure_candidates(runs, grades) == [(q, "2", "3") for q in ("Q1", "Q2", "Q3")]
 
 
 def test_contributions_use_only_active_weights():
     hit = {"signals": {"lexical": 0.7, "semantic": 0.5}}
     weights = {"lexical": 0.35, "semantic": 0.35, "temporal": 0.15, "spatial": 0.15}
-    assert contributions(hit, weights) == pytest.approx(
-        {"lexical": 0.35, "semantic": 0.25}
-    )
+    assert contributions(hit, weights) == pytest.approx({"lexical": 0.35, "semantic": 0.25})

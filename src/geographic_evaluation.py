@@ -13,15 +13,8 @@ from src.indexing import ALIASES
 # Do not choose a successor for countries that split, such as the USSR.
 LABELS = {
     **ALIASES,
-    "east-germany": "DE",
-    "west-germany": "DE",
-    "yemen-arab-republic": "YE",
-    "yemen-demo-republic": "YE",
-    "brunei": "BN",
-    "kampuchea": "KH",
-    "swaziland": "SZ",
-    "us-virgin-islands": "VI",
-    "antigua": "AG",
+    "east-germany": "DE", "west-germany": "DE", "yemen-arab-republic": "YE", "yemen-demo-republic": "YE",
+    "brunei": "BN", "kampuchea": "KH", "swaziland": "SZ", "us-virgin-islands": "VI", "antigua": "AG",
 }
 
 
@@ -31,23 +24,17 @@ def sample_articles(es: Elasticsearch, seed: int = 42) -> list[dict]:
     if es.count(index=index)["count"] != 21578:
         raise ValueError("Expected the complete Reuters index")
     ids = [str(i) for i in random.Random(seed).sample(range(1, 21579), 500)]
-    docs = es.mget(
-        index=index, ids=ids, source_includes=["id", "places", "georeferences"]
-    )["docs"]
+    docs = es.mget(index=index, ids=ids, source_includes=["id", "places", "georeferences"])["docs"]
     for newid, doc in zip(ids, docs, strict=True):
         if doc.get("_source", {}).get("id") != newid:
-            raise ValueError(
-                f"Missing or mismatched NEWID {newid}: {doc.get('error', '')}"
-            )
+            raise ValueError(f"Missing or mismatched NEWID {newid}: {doc.get('error', '')}")
     return [doc["_source"] for doc in docs]
 
 
 def country_code(value: str) -> str | None:
     key = value.strip().lower()
     try:
-        return pycountry.countries.lookup(
-            LABELS.get(key, key.replace("-", " "))
-        ).alpha_2
+        return pycountry.countries.lookup(LABELS.get(key, key.replace("-", " "))).alpha_2
     except LookupError:
         return None
 

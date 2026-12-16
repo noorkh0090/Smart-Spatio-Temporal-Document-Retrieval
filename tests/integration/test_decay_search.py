@@ -12,11 +12,7 @@ from src.search import spatial_search, temporal_search
 def test_decay_boundaries():
     name = "reuters21578-decay-" + uuid4().hex
     with Elasticsearch("http://127.0.0.1:9200") as es:
-        fields = {
-            "id": {"type": "keyword"},
-            "date": {"type": "date"},
-            "geopoint": {"type": "geo_point"},
-        }
+        fields = {"id": {"type": "keyword"}, "date": {"type": "date"}, "geopoint": {"type": "geo_point"}}
         es.indices.create(index=name, mappings={"properties": fields})
         try:
             rows = [
@@ -26,39 +22,22 @@ def test_decay_boundaries():
                 ("d", "1987-01-25T12:00:00", 5),
                 ("e", None, None),
             ]
-            bulk(
-                es,
-                [
-                    {
-                        "_index": name,
-                        "_id": key,
-                        "_source": {
-                            "id": key,
-                            "title": key,
-                            "date": stamp,
-                            "geopoint": None if lon is None else {"lat": 0, "lon": lon},
-                        },
-                    }
-                    for key, stamp, lon in rows
-                ],
-                refresh=True,
-            )
+            docs = [
+                {
+                    "_id": key, "id": key, "title": key, "date": stamp,
+                    "geopoint": None if lon is None else {"lat": 0, "lon": lon},
+                }
+                for key, stamp, lon in rows
+            ]
+            bulk(es, docs, index=name, refresh=True)
             month = process_query(("", "February 1987", ""))
             hits = temporal_search(es, month, index=name)
             assert [h["id"] for h in hits] == list("abcd")
-            assert [h["score"] for h in hits] == pytest.approx(
-                [1, 1, exp(-0.5 / 49), exp(-0.5)]
-            )
-            assert temporal_search(es, month, index=name, sigma_days=1)[2][
-                "score"
-            ] == pytest.approx(exp(-0.5))
+            assert [h["score"] for h in hits] == pytest.approx([1, 1, exp(-0.5 / 49), exp(-0.5)])
+            assert temporal_search(es, month, index=name, sigma_days=1)[2]["score"] == pytest.approx(exp(-0.5))
             assert temporal_search(es, month, index=name) == hits
             week = process_query(("", "the week ended February 28, 1987", ""))
-            assert [
-                h["id"]
-                for h in temporal_search(es, week, index=name)
-                if h["score"] == 1
-            ] == ["b"]
+            assert [h["id"] for h in temporal_search(es, week, index=name) if h["score"] == 1] == ["b"]
             place = {
                 "georeference": "origin",
                 "georeferences": [{"resolved": True, "location": {"lat": 0, "lon": 0}}],
@@ -68,13 +47,8 @@ def test_decay_boundaries():
             assert nearby[0]["score"] == 1
             assert nearby[1]["distance_km"] == pytest.approx(111.195, abs=0.01)
             for h in nearby:
-                assert h["score"] == pytest.approx(
-                    exp(-0.5 * (h["distance_km"] / 500) ** 2)
-                )
-            assert (
-                spatial_search(es, place, index=name, sigma_km=100)[1]["score"]
-                < nearby[1]["score"]
-            )
+                assert h["score"] == pytest.approx(exp(-0.5 * (h["distance_km"] / 500) ** 2))
+            assert spatial_search(es, place, index=name, sigma_km=100)[1]["score"] < nearby[1]["score"]
         finally:
             es.indices.delete(index=name)
 

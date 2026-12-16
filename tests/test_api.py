@@ -36,12 +36,7 @@ def test_partial_results_are_unavailable(monkeypatch):
     monkeypatch.setattr(
         api,
         "process_query",
-        lambda _: {
-            "text": "oil",
-            "embedding": [0.1],
-            "temporal_expression": None,
-            "georeference": None,
-        },
+        lambda _: {"text": "oil", "embedding": [0.1], "temporal_expression": None, "georeference": None},
     )
     with TestClient(api.app) as client:
         for url in ["/api/autocomplete?q=oil", "/api/search?text=oil"]:

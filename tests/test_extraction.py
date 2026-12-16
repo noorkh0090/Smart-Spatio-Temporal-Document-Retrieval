@@ -32,47 +32,24 @@ def test_enriched_article_schema_provenance_and_no_mutation(tmp_path):
     enriched = extract_article_entities(original, cache_path=cache_path)
     assert original == snapshot
 
-    assert list(enriched.keys())[:8] == [
-        "id",
-        "title",
-        "content",
-        "date",
-        "dateline",
-        "places",
-        "topics",
-        "authors",
-    ]
+    expected_keys = ["id", "title", "content", "date", "dateline", "places", "topics", "authors"]
+    assert list(enriched)[:8] == expected_keys
     for key in snapshot:
         assert enriched[key] == snapshot[key]
     assert enriched["places"] is not original["places"]
     assert enriched["authors"] is not original["authors"]
 
     assert len(enriched["temporal_expressions"]) == 2
+    time_keys = {"text", "value", "range_start", "range_end", "precision", "resolved", "approximate"}
     for item in enriched["temporal_expressions"]:
-        assert set(item) == {
-            "text",
-            "value",
-            "range_start",
-            "range_end",
-            "precision",
-            "resolved",
-            "approximate",
-        }
+        assert set(item) == time_keys
 
     assert [(g["text"], g["source"], g["country"], g["resolved"]) for g in enriched["georeferences"]] == [
         ("Bahia", "content", "BR", True),
         ("New York", "content", "US", True),
     ]
     for geo in enriched["georeferences"]:
-        assert set(geo) == {
-            "text",
-            "label",
-            "location",
-            "country",
-            "resolved",
-            "coordinate_basis",
-            "source",
-        }
+        assert set(geo) == {"text", "label", "location", "country", "resolved", "coordinate_basis", "source"}
     json.dumps(enriched)
 
 
@@ -92,26 +69,15 @@ def test_title_and_body_provenance_and_repeated_mentions(tmp_path):
 
 
 def test_shared_spacy_doc_processes_each_text_once(tmp_path, monkeypatch):
-    real_nlp = nlp_module.get_nlp()
-    calls = []
+    from unittest.mock import Mock
 
-    def counting_nlp():
-        class _CountingWrapper:
-            def __call__(self, text):
-                calls.append(("call", text))
-                return real_nlp(text)
-
-            def pipe(self, texts, **kwargs):
-                items = list(texts)
-                calls.append(("pipe", items))
-                return real_nlp.pipe(items, **kwargs)
-
-        return _CountingWrapper()
-
-    monkeypatch.setattr(extraction, "get_nlp", counting_nlp)
+    nlp = Mock(wraps=nlp_module.get_nlp())
+    monkeypatch.setattr(extraction, "get_nlp", lambda: nlp)
     article = _sample_article()
     extract_article_entities(article, cache_path=tmp_path / "geo.sqlite3")
-    assert calls == [("pipe", [article["title"], article["content"]])]
+    nlp.assert_not_called()
+    nlp.pipe.assert_called_once()
+    assert list(nlp.pipe.call_args.args[0]) == [article["title"], article["content"]]
 
 
 def test_uncertain_and_missing_publication_dates(tmp_path, caplog):
@@ -155,11 +121,7 @@ def test_empty_brief_unproc_and_batch_extraction(tmp_path):
     unproc = _sample_article(id="99", title="", content="REPORT - FEB 26", dateline="")
 
     results = list(
-        extract_articles_entities(
-            [empty, brief, unproc],
-            cache_path=tmp_path / "geo.sqlite3",
-            batch_size=2,
-        )
+        extract_articles_entities([empty, brief, unproc], cache_path=tmp_path / "geo.sqlite3", batch_size=2)
     )
     assert [r["id"] for r in results] == ["12793", "30", "99"]
     assert results[0]["temporal_expressions"] == []

@@ -37,11 +37,7 @@ def test_handout_article_examples():
 )
 def test_absolute_and_partial_dates(text, value, precision):
     (item,) = extract(text)
-    assert (item["value"], item["precision"], item["resolved"]) == (
-        value,
-        precision,
-        True,
-    )
+    assert (item["value"], item["precision"], item["resolved"]) == (value, precision, True)
 
 
 def test_relative_dates_use_publication_date():
@@ -70,19 +66,12 @@ def test_inferred_months_cross_year_boundary_to_nearest_occurrence():
 def test_week_ranges():
     (item,) = extract("the week ended February 22")
     assert item == {
-        "text": "the week ended February 22",
-        "value": None,
-        "range_start": "1987-02-16",
-        "range_end": "1987-02-22",
-        "precision": "range",
-        "resolved": True,
-        "approximate": False,
+        "text": "the week ended February 22", "value": None,
+        "range_start": "1987-02-16", "range_end": "1987-02-22",
+        "precision": "range", "resolved": True, "approximate": False,
     }
     (last_week,) = extract("last week of March 1987")
-    assert (last_week["range_start"], last_week["range_end"]) == (
-        "1987-03-23",
-        "1987-03-29",
-    )
+    assert (last_week["range_start"], last_week["range_end"]) == ("1987-03-23", "1987-03-29")
 
 
 def test_last_week_of_month_without_year_needs_reference_date():
@@ -128,22 +117,8 @@ def test_missing_reference_resolves_only_absolute_expressions():
     expressions = extract_temporal_expressions(
         "15 June 1987, February 1987, 5/14/82, February 22, last year, and early January"
     )
-    assert [item["resolved"] for item in expressions] == [
-        True,
-        True,
-        True,
-        False,
-        False,
-        False,
-    ]
-    assert [item["value"] for item in expressions] == [
-        "1987-06-15",
-        "1987-02",
-        "1982-05-14",
-        None,
-        None,
-        None,
-    ]
+    assert [item["resolved"] for item in expressions] == [True, True, True, False, False, False]
+    assert [item["value"] for item in expressions] == ["1987-06-15", "1987-02", "1982-05-14", None, None, None]
 
 
 @pytest.mark.parametrize("text", ["February 30, 1987", "03/04/1987"])
@@ -171,13 +146,8 @@ def test_empty_text_and_bad_arguments():
 
 
 def test_duplicates_and_overlaps_are_not_repeated():
-    expressions = extract(
-        "February 22; the week ended February 22; February 22."
-    )
-    assert [item["text"] for item in expressions] == [
-        "February 22",
-        "the week ended February 22",
-    ]
+    expressions = extract("February 22; the week ended February 22; February 22.")
+    assert [item["text"] for item in expressions] == ["February 22", "the week ended February 22"]
     nested = extract("the week ended February 22")
     assert len(nested) == 1
 
@@ -198,30 +168,16 @@ def test_datetime_reference_uses_its_calendar_date():
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("1986 year", "1986"),
-        ("1986 YEAR", "1986"),
-        ("the year 1986 year", "1986"),
-        ("1985 yr", "1985"),
-        ("1985 years", "1985"),
-        ("1066", "1066"),
-        ("0600", None),
-        ("0575", None),
-        ("0900 GMT", None),
-        ("1430 GMT", None),
-        ("1550L 1543", None),
-        ("1455L 1456H 1451", None),
-        ("1925H 1934", None),
+        ("1986 year", "1986"), ("1986 YEAR", "1986"), ("the year 1986 year", "1986"),
+        ("1985 yr", "1985"), ("1985 years", "1985"), ("1066", "1066"),
+        ("0600", None), ("0575", None), ("0900 GMT", None), ("1430 GMT", None),
+        ("1550L 1543", None), ("1455L 1456H 1451", None), ("1925H 1934", None),
     ],
 )
 def test_reuters_year_candidates(text, expected):
     reference = date(1987, 2, 26)
     result = _normalize_single(text, _dateparser(reference), reference)
     assert result == {
-        "text": text,
-        "value": expected,
-        "precision": "year" if expected else "unknown",
-        "resolved": expected is not None,
-        "approximate": False,
-        "range_start": None,
-        "range_end": None,
+        "text": text, "value": expected, "precision": "year" if expected else "unknown",
+        "resolved": expected is not None, "approximate": False, "range_start": None, "range_end": None,
     }

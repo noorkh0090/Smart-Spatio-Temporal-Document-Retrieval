@@ -27,27 +27,17 @@ from src.parser import iter_articles
 ROOT = Path(__file__).resolve().parents[1]
 LOG = logging.getLogger(__name__)
 ALIASES = {
-    "uk": "GBR",
-    "turkey": "TUR",
-    "uae": "ARE",
-    "ivory-coast": "CIV",
-    "burma": "MMR",
-    "zaire": "COD",
-    "trinidad-tobago": "TTO",
+    "uk": "GBR", "turkey": "TUR", "uae": "ARE", "ivory-coast": "CIV",
+    "burma": "MMR", "zaire": "COD", "trinidad-tobago": "TTO",
 }
 
 
 @cache
 def _boundaries():
     data = (ROOT / "cache/ne50.geojson").read_bytes()
-    if (
-        sha256(data).hexdigest()
-        != "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb"
-    ):
+    if sha256(data).hexdigest() != "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb":
         raise ValueError("Wrong Natural Earth boundary file")
-    return {
-        f["properties"]["ADM0_A3"]: f["geometry"] for f in json.loads(data)["features"]
-    }
+    return {f["properties"]["ADM0_A3"]: f["geometry"] for f in json.loads(data)["features"]}
 
 
 @cache
@@ -93,10 +83,8 @@ def select_geopoint(article: dict):
     if counts:
         (lat, lon), _ = counts.most_common(1)[0]
         return {"lat": lat, "lon": lon}, "body"
-    if article["places"]:
-        center = country_centroid(article["places"][0])
-        if center:
-            return center, "country_centroid"
+    if article["places"] and (center := country_centroid(article["places"][0])):
+        return center, "country_centroid"
     return None, "none"
 
 
@@ -114,34 +102,19 @@ def prepare_document(article: dict, vector: list | None) -> dict:
         if days:
             origin = min(days)
             doc["date"] = (origin + median([d - origin for d in days])).isoformat()
-            LOG.warning(
-                "NEWID=%s date estimated by median of %s: %s",
-                doc["id"],
-                days,
-                doc["date"],
-            )
+            LOG.warning("NEWID=%s date estimated by median of %s: %s", doc["id"], days, doc["date"])
         else:
             LOG.warning("NEWID=%s no reliable date", doc["id"])
     return doc
 
 
 def index_articles(
-    es,
-    index="reuters21578",
-    *,
-    rebuild=False,
-    limit=None,
-    bulk_size=500,
-    embedding_batch_size=8,
+    es, index="reuters21578", *, rebuild=False, limit=None, bulk_size=500, embedding_batch_size=8
 ):
     """Create a new index or explicitly rebuild it. Verify every ID after refresh."""
     if not re.fullmatch(r"reuters21578(?:-[a-z0-9]+)*", index):
         raise ValueError("Expected reuters21578 or a project-specific suffix")
-    if (
-        not 500 <= bulk_size <= 2000
-        or embedding_batch_size < 1
-        or (limit is not None and limit < 1)
-    ):
+    if not 500 <= bulk_size <= 2000 or embedding_batch_size < 1 or (limit is not None and limit < 1):
         raise ValueError("Invalid batch size or limit")
     if limit is not None and index == "reuters21578":
         raise ValueError("Use a suffixed sample index with --limit")
@@ -154,14 +127,8 @@ def index_articles(
     _boundaries()
     if es.indices.exists(index=index):
         existing = es.indices.get(index=index)
-        if (
-            not rebuild
-            or set(existing) != {index}
-            or existing[index]["mappings"].get("_meta") != owner
-        ):
-            raise ValueError(
-                "Existing index requires --rebuild and an exact concrete name"
-            )
+        if not rebuild or set(existing) != {index} or existing[index]["mappings"].get("_meta") != owner:
+            raise ValueError("Existing index requires --rebuild and an exact concrete name")
         es.indices.delete(index=index)
     es.indices.create(index=index, **config)
     expected = set()
@@ -184,20 +151,12 @@ def index_articles(
             actions.append({"_index": index, "_id": key, "_source": doc})
         stats["parsed"] += len(batch)
         for ok, item in streaming_bulk(
-            es,
-            actions,
-            chunk_size=bulk_size,
-            raise_on_error=False,
-            raise_on_exception=False,
+            es, actions, chunk_size=bulk_size, raise_on_error=False, raise_on_exception=False
         ):
             stats["indexed" if ok else "failed"] += 1
             if not ok:
                 failure = item["index"]
-                LOG.error(
-                    "Bulk failure NEWID=%s: %s",
-                    failure.get("_id"),
-                    failure.get("error"),
-                )
+                LOG.error("Bulk failure NEWID=%s: %s", failure.get("_id"), failure.get("error"))
         print(
             f"{index}: {stats['indexed']} indexed, {stats['failed']} failed, {perf_counter() - start:.1f}s",
             flush=True,
@@ -205,24 +164,11 @@ def index_articles(
     es.indices.refresh(index=index)
     actual = {hit["_id"] for hit in scan(es, index=index, query={"_source": False})}
     count = es.count(index=index)["count"]
-    if (
-        stats["failed"]
-        or not count
-        or count != stats["parsed"]
-        or actual != expected
-        or (limit is None and actual != {str(i) for i in range(1, 21579)})
-    ):
+    complete = count and count == stats["parsed"] and actual == expected
+    if stats["failed"] or not complete or (limit is None and actual != {str(i) for i in range(1, 21579)}):
         raise RuntimeError(
             f"Integrity failure: {stats}, count={count}, ID differences={sorted(expected ^ actual)[:10]}"
         )
     seconds = perf_counter() - start
-    print(
-        dict(stats),
-        "unique",
-        len(actual),
-        "seconds",
-        seconds,
-        "docs/s",
-        count / seconds,
-    )
+    print(dict(stats), "unique", len(actual), "seconds", seconds, "docs/s", count / seconds)
     return stats

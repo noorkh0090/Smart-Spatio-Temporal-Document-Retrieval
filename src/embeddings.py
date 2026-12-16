@@ -23,10 +23,7 @@ def embedding_dimension() -> int:
 
 def encode_articles(articles: list[dict], batch_size: int = 8) -> list[Vector | None]:
     """Encode one bounded sample in order. Leave textless positions empty."""
-    texts = [
-        "\n".join((a.get("title") or "", a.get("content") or "")).strip()
-        for a in articles
-    ]
+    texts = ["\n".join((a.get("title") or "", a.get("content") or "")).strip() for a in articles]
     usable = [text for text in texts if text]
     if not usable:
         return [None] * len(texts)
