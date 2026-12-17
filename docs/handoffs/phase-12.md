@@ -217,3 +217,36 @@ Timing ranges overlapped. An earlier six-run extraction comparison during
 service recovery was slower (2.3513 to 2.7884 s). The ten-run repeat after
 recovery did not reproduce the slowdown. No full corpus re-extraction,
 notebook execution or cross-platform timing check in this pass.
+
+### Phase 12-A shortened presentation
+
+The current [PDF](../Presentation.pdf) has 10 English slides. Its comments
+allocate 420 seconds to slides and 180 seconds to the [website demo](../Presentation.pdf#page=10).
+Codex reused the original PDF drawing commands and fonts, merged the extraction
+examples and evaluation tables, and moved the services walkthrough into the demo.
+The earlier page references and two-table retrieval check describe commit
+`5dc303c`. For the current deck, use page 8 and only the comparable subset
+(`ev.averages(results, True)`) in the replay above. Q5 has no text, so A and B
+returned no results. All 12 means matched. D gained 26.29 percentage points
+in nDCG@10 over A across 14 queries.
+
+Inspected all ten renders at 1280 × 720 points scaled to 1000 pixels wide.
+The cover, architecture diagram, analyzer example and decay chart matched
+the original pixels. Checked 301 curve points, both extraction samples,
+1,160 reconstructed scores and all three paired failures. All 42 distinct
+source URLs remain in the footers or notes. Poppler counted 942 words,
+down from 1,538. PDF validation and parser validation passed. The 50 targeted
+tests passed with one NVML warning. The local launcher reused the site
+(HTTP 200) and all environment checks passed. No timed team rehearsal.
+
+```sh
+pdfinfo docs/Presentation.pdf
+qpdf --check docs/Presentation.pdf
+pdftotext -layout docs/Presentation.pdf - | wc -w
+pdftotext -layout -f 8 -l 9 docs/Presentation.pdf -
+.venv/bin/python -m scripts.parse_dataset --sample 0
+HF_HUB_OFFLINE=1 .venv/bin/python -m pytest -q tests/test_ir.py tests/test_hybrid.py tests/test_decay.py tests/test_geographic_evaluation.py tests/test_temporal_evaluation.py tests/test_retrieval_evaluation.py tests/test_error_analysis.py
+source scripts/ir.sh
+ir check
+ir open
+```

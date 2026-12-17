@@ -205,7 +205,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 ## Phase 12
 
 - [ ] 12 — Documentation and Submission (5 points)
-  - [x] 12-A — Deliver the [13-slide presentation PDF](Presentation.pdf) with Arabic speaker notes, genuine analytics screenshots and a three-minute demo plan.
+  - [x] 12-A — Deliver the [10-slide presentation PDF](Presentation.pdf) with English presenter notes and a three-minute website demonstration plan.
   - [ ] Provide the Git repository, README commands to rebuild from raw SGML and separate mapping/settings JSON. Review code quality.
   - [ ] Write an 8–12 page report covering design, extractors and errors, analyzer output, service examples, ranking formula and weights, evaluation tables, error analysis and individual contributions.
   - [ ] Cite Reuters-21578, Distribution 1.0, libraries and pretrained models. Disclose AI assistance. Prepare slides and a live demo.
@@ -214,7 +214,7 @@ cache reuse and ambiguity handling for Salvador and Georgia. Document the rules.
 
 **Acceptance** Verify a clean rebuild and rehearse a 10-minute presentation. Every member can explain the code.
 
-- **Implementation notes** [Phase 12 handoff](handoffs/phase-12.md) records evidence, checks and AI assistance. PDF comments contain the Arabic notes and timing for seven minutes of slides. The last comment includes the three-minute demo and backup.
-- **Tests and results** Parser validation passed. Both extraction evaluations and all 24 retrieval means matched the saved results. Verified 1,160 scores and six error-analysis examples. 51 targeted tests passed with one NVML warning. Checked the demo in headless Chromium on Linux and ran the terminal fallback. For the final PDF, inspected all 13 rendered pages, verified the charts and both metric tables, replayed the embedded fallback and passed 47 relevant tests with one NVML warning.
+- **Implementation notes** [Phase 12 handoff](handoffs/phase-12.md) records evidence, checks and AI assistance. English PDF comments allocate seven minutes to slides and three minutes to the website. Slide 10 includes the demo sequence and a notebook fallback.
+- **Tests and results** Parser validation passed. Both extraction evaluations and all 24 retrieval means matched the saved results. Verified 1,160 scores and six error-analysis examples. 51 targeted tests passed with one NVML warning. Checked the demo in headless Chromium on Linux and ran the terminal fallback. For the original PDF, inspected 13 pages, verified the charts and tables, replayed the embedded fallback and passed 47 relevant tests with one NVML warning. For the shortened PDF, inspected all 10 pages, checked the Gaussian curve and both tables, verified `ir open` and `ir check`, and passed 50 relevant tests with one NVML warning.
 - **Known limitations** The timings are targets. The assisted annotation caveat in Phase 11 remains open. No fresh rebuild or cross-platform rehearsal in 12-A.
 - **[Project refactoring](handoffs/phase-12.md#cross-project-code-review-against-5dc303c)** Both passes implemented locally, pending review. Physical code lines fell from 7,276 to 6,165 including wrapping changes. All 209 tests passed before and after. Ruff, whitespace checks and frozen ranking comparisons passed on Windows.
