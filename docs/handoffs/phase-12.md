@@ -250,3 +250,64 @@ source scripts/ir.sh
 ir check
 ir open
 ```
+
+### Arabic presenter notes for the ten-slide deck
+
+Codex adapted the original conversational Arabic notes to the shorter English
+slides. Each bottom-right comment names the suggested speaker and time slot.
+Noor presents slides 1–4 and 6–7, then Geography and Timeline from 8:55 to
+10:00. Omar presents slides 5 and 8–10, then demonstrates autocomplete, Q1
+and Q5 from 7:00 to 8:55. Each has five minutes including the demo. These
+are planned times pending rehearsal.
+
+Verified all ten Arabic comments, source references, links and time totals
+using the output of `qpdf --json docs/Presentation.pdf`. The PDF passed
+`qpdf --check docs/Presentation.pdf`. Compared with commit `3723394`,
+`pdftotext -layout` output and all ten `pdftoppm -scale-to 1280 -png`
+renders were byte-identical. No application or evaluation changes.
+
+### Course report
+
+On 20 December 2026, Codex prepared the [12-page course report](../Report.pdf)
+from the handout, code,
+Git history and saved evaluations at `3723394`. The report includes the
+required Q1–Q5 top tens by NEWID, four-variant results, both query averages,
+extraction errors, three ranking failures, individual credits and AI disclosure.
+Omar prepared the ungraded pool in `eb815b6`. Noor committed the approved
+grades in `19ef84b`. The history cannot establish independent authorship of
+each judgment. Pages 8–9 explain the assisted review and limits of the evidence.
+Acceptance of assisted temporal review for the hand-annotation requirement
+remains unconfirmed.
+
+Checks used the existing index on Linux. The parser found 21,578 distinct
+articles across 22 files and recovered 736 bodies. The two known timestamp
+warnings involved 15370 and 17192. A temporary read-only check used the
+project evaluation functions with 573 approved grades, verified 1,160 scores
+within 1e-7 and reproduced the ordered D top 20 for all 15 queries. It also
+checked the analyzers, title suggestions, counts, timelines and both extraction
+evaluations. The report uses the observed 2,135 articles without a geopoint.
+The targeted suite passed 167 tests with one PyTorch NVML warning. Elasticsearch
+was stopped again after verification. No clean rebuild, full suite, new
+annotations or timed rehearsal were attempted for this documentation task.
+
+```bash
+docker compose start --wait
+curl -fsS http://127.0.0.1:9200/reuters21578/_count
+HF_HUB_OFFLINE=1 .venv/bin/python -m scripts.parse_dataset --sample 0
+HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 .venv/bin/python -m pytest -q tests/test_{parser,parse_dataset,geographic,geocoding,temporal,extraction,autocomplete,hybrid,analytics,geographic_evaluation,temporal_evaluation,calibration,retrieval_evaluation,error_analysis}.py tests/integration/test_{title_autocomplete,analytics_index,archive_http}.py
+docker compose stop elasticsearch
+```
+
+Chromium produced a tagged A4 PDF. All 12 pages were rendered and visually
+inspected. The report passed qpdf. The extracted tables matched 50 top-ten
+IDs, 204 retrieval values, ten place names and their counts, and all six
+error-analysis score breakdowns. The linked repository files exist at the
+cited commit. No application, evaluation or presentation edits were needed.
+
+```bash
+pdfinfo docs/Report.pdf
+qpdf --check docs/Report.pdf
+pdftotext -layout docs/Report.pdf -
+preview=$(mktemp -d)
+pdftoppm -scale-to 700 -png docs/Report.pdf "$preview/report"
+```
